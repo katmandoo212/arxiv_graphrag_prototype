@@ -1,0 +1,9 @@
+arxiv
+requests
+pyyaml
+jsonlines
+tqdm
+tenacity
+langdetect
+pypdf>=3.0.0
+neo4j>=5.0.0

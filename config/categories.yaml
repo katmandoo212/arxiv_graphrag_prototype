@@ -1,0 +1,45 @@
+arxiv_categories:
+  cs.AI:
+    name: Artificial Intelligence
+    description: Research in artificial intelligence
+
+  cs.LG:
+    name: Machine Learning
+    description: Research in machine learning
+
+  physics.comp-ph:
+    name: Computational Physics
+    description: Computational methods in physics
+
+  q-bio.QM:
+    name: Quantitative Methods
+    description: Quantitative methods in biology
+
+  math.OC:
+    name: Optimization and Control
+    description: Optimization and control theory
+
+  stat.ML:
+    name: Statistics/Machine Learning
+    description: Machine learning from a statistical perspective
+
+  econ.EM:
+    name: Econometrics
+    description: Econometrics research
+
+  cond-mat.mtrl-sci:
+    name: Materials Science
+    description: Materials science research
+
+  quant-ph:
+    name: Quantum Physics
+    description: Quantum physics research
+
+  cs.NE:
+    name: Neural and Evolutionary Computing
+    description: Neural networks and evolutionary computation
+
+fetch_settings:
+  papers_per_category: 100
+  max_retries: 3
+  rate_limit_delay: 3

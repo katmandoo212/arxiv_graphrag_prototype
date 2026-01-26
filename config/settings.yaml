@@ -1,0 +1,21 @@
+# Neo4j settings
+neo4j:
+  uri: bolt://localhost:7687
+  username: neo4j
+  password: password
+  database: neo4j
+
+# Download settings
+download:
+  rate_limit_delay: 2
+  max_retries: 3
+  timeout: 30
+
+# Text extraction settings
+extraction:
+  max_pages: 50
+  min_page_height: 100
+
+# Import settings
+import:
+  batch_size: 100
