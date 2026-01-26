@@ -19,3 +19,17 @@ extraction:
 # Import settings
 import:
   batch_size: 100
+
+# Search settings
+search:
+  default_model: nomic-embed-text-v2-moe
+  top_k: 10
+  min_similarity: 0.6
+  search_title_weight: 0.7
+  search_abstract_weight: 0.3
+
+# Output settings
+output:
+  show_scores: true
+  max_abstract_length: 200
+  truncate: true
