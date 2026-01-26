@@ -17,18 +17,21 @@ models:
   nomic-embed-text-v2-moe:
     name: nomic-embed-text-v2-moe:latest
     dimension: 768
+    index_name: paper_title_nomic_v2_index
     title_property: title_embedding_nomic_v2
     abstract_property: abstract_embedding_nomic_v2
     query_prefix: "search_query:"
   mxbai-embed-large:
     name: mxbai-embed-large:latest
     dimension: 1024
+    index_name: paper_title_mxbai_large_index
     title_property: title_embedding_mxbai_large
     abstract_property: abstract_embedding_mxbai_large
     query_prefix: null
   bge-m3:
     name: bge-m3:latest
     dimension: 1024
+    index_name: paper_title_bge_m3_index
     title_property: title_embedding_bge_m3
     abstract_property: abstract_embedding_bge_m3
     query_prefix: null
