@@ -72,7 +72,7 @@ class TestPaperSearcher:
             search.ollama.get_embedding.assert_called_once()
             call_args = search.ollama.get_embedding.call_args
             assert call_args[0][0] == "test query"  # text
-            assert call_args[1] == "nomic-embed-text-v2-moe:latest"
-            assert call_args[1]["prefix"] == "search_query: "
+            assert call_args[0][1] == "nomic-embed-text-v2-moe:latest"  # model
+            assert call_args[1]["prefix"] == "search_query: "  # prefix kwarg
 
             search.close()
