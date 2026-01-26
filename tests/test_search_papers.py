@@ -82,19 +82,45 @@ class TestPaperSearcher:
         mock_driver = Mock()
         mock_session = Mock()
 
-        # Mock successful vector search result
+        # Mock successful vector search result - return multiple records
         mock_result = Mock()
-        mock_record = Mock()
-        mock_record.get.side_effect = lambda key: {
+
+        # Create mock records that behave like dictionaries for dict(record)
+        record1_data = {
             "arxiv_id": "2601.00001v1",
             "title": "Test Paper",
             "abstract": "Test abstract",
             "score": 0.95,
             "published": "2026-01-01",
             "category": "cs.AI"
-        }.get(key)
-        mock_result.single.return_value = mock_record
+        }
+        record2_data = {
+            "arxiv_id": "2601.00002v1",
+            "title": "Test Paper 2",
+            "abstract": "Test abstract 2",
+            "score": 0.90,
+            "published": "2026-01-02",
+            "category": "cs.LG"
+        }
+
+        mock_record1 = Mock(**record1_data)
+        mock_record1.keys = Mock(return_value=record1_data.keys())
+        mock_record1.__getitem__ = Mock(side_effect=record1_data.__getitem__)
+        mock_record1.__iter__ = Mock(return_value=iter(record1_data.keys()))
+
+        mock_record2 = Mock(**record2_data)
+        mock_record2.keys = Mock(return_value=record2_data.keys())
+        mock_record2.__getitem__ = Mock(side_effect=record2_data.__getitem__)
+        mock_record2.__iter__ = Mock(return_value=iter(record2_data.keys()))
+
+        # Mock result as iterable
+        mock_result.__iter__ = Mock(return_value=iter([mock_record1, mock_record2]))
         mock_session.run.return_value = mock_result
+
+        # Mock session to support context manager protocol
+        mock_session.__enter__ = Mock(return_value=mock_session)
+        mock_session.__exit__ = Mock(return_value=False)
+
         mock_driver.session.return_value = mock_session
         mock_driver.closed = False
 
@@ -128,6 +154,9 @@ class TestPaperSearcher:
             mock_session.run.assert_called_once()
             query = mock_session.run.call_args[0][0]
             assert "CALL db.index.vector.queryNodes" in query
-            assert "RETURN node.arxiv_id, node.title, node.abstract, score" in query
+            assert "node.arxiv_id AS arxiv_id" in query
+            assert "node.title AS title" in query
+            assert "node.abstract AS abstract" in query
+            assert "ORDER BY score DESC" in query
 
             search.close()
