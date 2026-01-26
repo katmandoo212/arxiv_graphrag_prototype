@@ -59,6 +59,6 @@ class PaperSearcher:
             self.config = {}
 
     def close(self):
-        """Close Neo4j driver."""
-        if hasattr(self, 'driver'):
-            self.driver.close()
+        """Close Neo4j driver and Ollama session."""
+        self.driver.close()
+        self.ollama.close()
