@@ -1,5 +1,6 @@
 """Test suite for search_papers module."""
 
+import io
 import pytest
 from unittest.mock import Mock, patch
 from pathlib import Path
@@ -264,3 +265,55 @@ class TestPaperSearcher:
 
         assert formatted[0]["abstract"] == "A" * 197 + "..."
         assert formatted[0]["original_abstract_length"] == 300
+
+
+class TestMain:
+    """Test cases for main function."""
+
+    @patch('scripts.search_papers.PaperSearcher')
+    @patch('scripts.search_papers.parse_arguments')
+    @patch('sys.stdout', new_callable=io.StringIO)
+    def test_main_executes_search(self, mock_stdout, mock_args, mock_searcher):
+        """Test that main function executes a search."""
+        from scripts.search_papers import main
+        import io
+        import sys
+
+        # Mock arguments
+        mock_args.return_value = Mock(
+            query="test query",
+            model="nomic-embed-text-v2-moe",
+            top_k=None,
+            category=None,
+            config="config/search.yaml",
+            ollama_url="http://localhost:11434",
+            min_similarity=None
+        )
+
+        # Mock PaperSearcher
+        mock_instance = Mock()
+        mock_instance.search.return_value = [
+            {
+                "arxiv_id": "2601.00001v1",
+                "title": "Test Paper",
+                "abstract": "Test abstract",
+                "score": 0.95,
+                "published": "2026-01-01",
+                "category": "cs.AI"
+            }
+        ]
+        mock_searcher.return_value = mock_instance
+
+        # Run main
+        try:
+            main()
+        except SystemExit:
+            pass
+
+        # Verify search was called
+        mock_instance.search.assert_called_once_with(
+            query="test query",
+            model_name="nomic-embed-text-v2-moe",
+            top_k=None,
+            category=None
+        )
