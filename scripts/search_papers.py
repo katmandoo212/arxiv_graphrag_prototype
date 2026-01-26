@@ -129,7 +129,13 @@ class PaperSearcher:
             scoreThreshold: $min_similarity
         }})
         YIELD node, score
-        RETURN node.arxiv_id, node.title, node.abstract, score
+        RETURN node.arxiv_id AS arxiv_id,
+               node.title AS title,
+               node.abstract AS abstract,
+               node.published AS published,
+               node.category AS category,
+               score
+        ORDER BY score DESC
         """
 
         params = {
@@ -139,21 +145,9 @@ class PaperSearcher:
         }
 
         results = []
-        session = self.driver.session()
-        result = session.run(query, params)
-        record = result.single()
-        if record:
-            # Handle both mock objects and real Neo4j records
-            try:
+        with self.driver.session() as session:
+            result = session.run(query, params)
+            for record in result:
                 results.append(dict(record))
-            except TypeError:
-                # Mock object - convert using get method
-                record_dict = {}
-                record_dict["arxiv_id"] = record.get("arxiv_id")
-                record_dict["title"] = record.get("title")
-                record_dict["abstract"] = record.get("abstract")
-                record_dict["score"] = record.get("score")
-                results.append(record_dict)
-        session.close()
 
         return results
