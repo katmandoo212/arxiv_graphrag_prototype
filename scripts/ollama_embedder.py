@@ -63,12 +63,7 @@ class OllamaEmbedder:
                 if embedding:
                     return embedding
                 return None
-            except requests.exceptions.Timeout:
-                if attempt < retry_count - 1:
-                    time.sleep(2 ** attempt)
-                else:
-                    return None
-            except requests.exceptions.RequestException:
+            except (requests.exceptions.Timeout, requests.exceptions.RequestException):
                 if attempt < retry_count - 1:
                     time.sleep(2 ** attempt)
                 else:
