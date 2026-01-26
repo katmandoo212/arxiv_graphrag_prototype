@@ -119,28 +119,25 @@ class PaperSearcher:
             return []
 
         model_config = models[model_key]
-        property_name = model_config["title_property"]
+        index_name = model_config["index_name"]
 
         # Build Neo4j vector search query
+        # Neo4j vector query syntax: queryNodes(index_name, k, vector)
         query = f"""
-        CALL db.index.vector.queryNodes('{property_name}', $embedding, {{
-            top_k: $top_k,
-            scoreThreshold: $min_similarity
-        }})
+        CALL db.index.vector.queryNodes('{index_name}', $top_k, $embedding)
         YIELD node, score
         RETURN node.arxiv_id AS arxiv_id,
                node.title AS title,
                node.abstract AS abstract,
-               node.published AS published,
-               node.category AS category,
+               node.submission_date AS published,
+               node.primary_category AS category,
                score
         ORDER BY score DESC
         """
 
         params = {
             "embedding": query_embedding,
-            "top_k": top_k,
-            "min_similarity": min_similarity
+            "top_k": top_k
         }
 
         results = []

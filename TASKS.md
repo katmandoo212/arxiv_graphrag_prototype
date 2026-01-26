@@ -243,7 +243,31 @@
 
 ### Completed Tasks
 
-None yet.
+#### Task 22: Integration Test (Real Ollama and Neo4j) - Completed 2026-01-26
+
+Fixed bugs in `scripts/09_search_papers.py`:
+1. Added `index_name` to `config/search.yaml` models (Neo4j index names differ from property names)
+2. Updated `search_by_embedding()` to use `index_name` instead of `title_property`
+3. Fixed Neo4j vector query syntax: `queryNodes(index_name, k, vector)` (not with options object)
+4. Updated query to use correct Paper node properties: `submission_date` (not `published`) and `primary_category` (not `category`)
+
+Integration Test Results:
+- Step 1: Basic search test PASSED - Returns ranked results with similarity scores
+- Step 3a: mxbai-embed-large model test PASSED - Returns results from mxbai model
+- Step 3b: bge-m3 model test PASSED - Returns results from bge-m3 model
+- Step 4: Category filtering test PASSED - Returns only papers from specified category
+
+All tests passed successfully with real Ollama and Neo4j services.
+
+#### Tasks 1-21: Query/Search Interface Implementation - Completed 2026-01-26
+
+All subtasks completed including:
+- CLI interface design and implementation
+- Query embedding with prefix support
+- Neo4j vector similarity search
+- Category filtering
+- Support for multiple embedding models
+- Test suite with full coverage
 
 ---
 
