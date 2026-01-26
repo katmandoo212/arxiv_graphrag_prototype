@@ -40,3 +40,39 @@ class TestPaperSearcher:
             # Session is not created until a search is performed
             assert search.driver is not None
             search.close()
+
+    def test_embed_query_nomic_model(self):
+        """Test that query is embedded with correct prefix for nomic model."""
+        mock_driver = Mock()
+        mock_driver.closed = False
+
+        with patch('neo4j.GraphDatabase.driver', return_value=mock_driver):
+            from scripts.search_papers import PaperSearcher
+
+            search = PaperSearcher(
+                neo4j_uri="bolt://localhost:7687",
+                neo4j_username="neo4j",
+                neo4j_password="password"
+            )
+
+            # Mock the embedder to check the prefix
+            search.ollama.get_embedding = Mock(return_value=[0.1] * 768)
+
+            config = {
+                "nomic-embed-text-v2-moe": {
+                    "query_prefix": "search_query: "
+                }
+            }
+            search.config = {"models": config}
+
+            # Call the method (to be implemented)
+            embedding = search.embed_query("test query", "nomic-embed-text-v2-moe")
+
+            # Verify the prefix was used
+            search.ollama.get_embedding.assert_called_once()
+            call_args = search.ollama.get_embedding.call_args
+            assert call_args[0][0] == "test query"  # text
+            assert call_args[1] == "nomic-embed-text-v2-moe:latest"
+            assert call_args[1]["prefix"] == "search_query: "
+
+            search.close()
