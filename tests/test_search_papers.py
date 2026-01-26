@@ -244,3 +244,23 @@ class TestPaperSearcher:
         assert args.model == "nomic-embed-text-v2-moe"
         assert args.top_k is None
         assert args.category is None
+
+    def test_format_results_truncates_abstract(self):
+        """Test that long abstracts are truncated."""
+        from scripts.search_papers import format_results
+
+        results = [
+            {
+                "arxiv_id": "2601.00001v1",
+                "title": "Test Paper",
+                "abstract": "A" * 300,  # Long abstract
+                "score": 0.95,
+                "published": "2026-01-01",
+                "category": "cs.AI"
+            }
+        ]
+
+        formatted = format_results(results, max_abstract_length=200, truncate=True)
+
+        assert formatted[0]["abstract"] == "A" * 197 + "..."
+        assert formatted[0]["original_abstract_length"] == 300
