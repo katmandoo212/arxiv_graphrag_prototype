@@ -160,3 +160,77 @@ class TestPaperSearcher:
             assert "ORDER BY score DESC" in query
 
             search.close()
+
+    def test_search_returns_ranked_results(self):
+        """Test that search returns properly formatted results."""
+        mock_driver = Mock()
+        mock_session = Mock()
+
+        # Mock embed_query and search_by_embedding
+        mock_result = Mock()
+        mock_record = Mock()
+        mock_record.get.side_effect = lambda key: {
+            "arxiv_id": "2601.00001v1",
+            "title": "Test Paper",
+            "abstract": "Test abstract",
+            "score": 0.95,
+            "published": "2026-01-01",
+            "category": "cs.AI"
+        }.get(key)
+        mock_record.keys.return_value = ["arxiv_id", "title", "abstract", "score", "published", "category"]
+        mock_record.__getitem__ = Mock(side_effect=lambda k: {
+            "arxiv_id": "2601.00001v1",
+            "title": "Test Paper",
+            "abstract": "Test abstract",
+            "score": 0.95,
+            "published": "2026-01-01",
+            "category": "cs.AI"
+        }[k])
+        mock_record.__iter__ = Mock(return_value=iter(["arxiv_id", "title", "abstract", "score", "published", "category"]))
+        mock_result.__iter__ = Mock(return_value=iter([mock_record]))
+        mock_session.run.return_value = mock_result
+        mock_session.__enter__ = Mock(return_value=mock_session)
+        mock_session.__exit__ = Mock(return_value=False)
+        mock_driver.session.return_value = mock_session
+        mock_driver.closed = False
+
+        with patch('neo4j.GraphDatabase.driver', return_value=mock_driver):
+            from scripts.search_papers import PaperSearcher
+
+            search = PaperSearcher(
+                neo4j_uri="bolt://localhost:7687",
+                neo4j_username="neo4j",
+                neo4j_password="password"
+            )
+
+            search.config = {
+                "models": {
+                    "nomic-embed-text-v2-moe": {
+                        "name": "nomic-embed-text-v2-moe:latest",
+                        "title_property": "title_embedding_nomic_v2",
+                        "query_prefix": "search_query: "
+                    }
+                }
+            }
+
+            # Mock embed_query
+            search.embed_query = Mock(return_value=[0.1] * 768)
+
+            # Call search (to be implemented)
+            results = search.search(
+                query="machine learning",
+                model_name="nomic-embed-text-v2-moe",
+                top_k=5
+            )
+
+            # Verify embed_query was called
+            search.embed_query.assert_called_once_with(
+                "machine learning", "nomic-embed-text-v2-moe"
+            )
+
+            # Verify results
+            assert len(results) == 1
+            assert results[0]["title"] == "Test Paper"
+            assert results[0]["score"] == 0.95
+
+            search.close()
