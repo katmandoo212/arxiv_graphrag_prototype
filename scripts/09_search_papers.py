@@ -62,3 +62,138 @@ class PaperSearcher:
         """Close Neo4j driver and Ollama session."""
         self.driver.close()
         self.ollama.close()
+
+    def embed_query(self, query: str, model_name: str) -> Optional[List[float]]:
+        """
+        Embed a search query using the specified model.
+
+        Args:
+            query: Search query text
+            model_name: Model name (key from config, e.g., "nomic-embed-text-v2-moe")
+
+        Returns:
+            List of floats representing the embedding, or None on failure
+        """
+        # Get model configuration
+        models = self.config.get("models", {})
+        model_key = model_name.split(":")[0]  # Handle :latest suffix
+
+        if model_key not in models:
+            self.logger = logging.getLogger("search")
+            self.logger.error(f"Model {model_key} not found in configuration")
+            return None
+
+        model_config = models[model_key]
+        ollama_model = model_config["name"]
+        query_prefix = model_config.get("query_prefix")
+
+        # Generate embedding with prefix
+        return self.ollama.get_embedding(query, ollama_model, prefix=query_prefix)
+
+    def search_by_embedding(
+        self,
+        query_embedding: List[float],
+        model_name: str,
+        top_k: int = 10,
+        min_similarity: float = 0.0
+    ) -> List[Dict[str, Any]]:
+        """
+        Search for papers using vector similarity.
+
+        Args:
+            query_embedding: Query embedding vector
+            model_name: Model name (key from config)
+            top_k: Number of results to return
+            min_similarity: Minimum similarity score (0-1)
+
+        Returns:
+            List of result dictionaries with arxiv_id, title, abstract, score
+        """
+        # Get model configuration
+        models = self.config.get("models", {})
+        model_key = model_name.split(":")[0]
+
+        if model_key not in models:
+            self.logger = logging.getLogger("search")
+            self.logger.error(f"Model {model_key} not found in configuration")
+            return []
+
+        model_config = models[model_key]
+        property_name = model_config["title_property"]
+
+        # Build Neo4j vector search query
+        query = f"""
+        CALL db.index.vector.queryNodes('{property_name}', $embedding, {{
+            top_k: $top_k,
+            scoreThreshold: $min_similarity
+        }})
+        YIELD node, score
+        RETURN node.arxiv_id AS arxiv_id,
+               node.title AS title,
+               node.abstract AS abstract,
+               node.published AS published,
+               node.category AS category,
+               score
+        ORDER BY score DESC
+        """
+
+        params = {
+            "embedding": query_embedding,
+            "top_k": top_k,
+            "min_similarity": min_similarity
+        }
+
+        results = []
+        with self.driver.session() as session:
+            result = session.run(query, params)
+            for record in result:
+                results.append(dict(record))
+
+        return results
+
+    def search(
+        self,
+        query: str,
+        model_name: str = "nomic-embed-text-v2-moe",
+        top_k: Optional[int] = None,
+        category: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Search for papers by query.
+
+        Args:
+            query: Search query text
+            model_name: Model name to use
+            top_k: Number of results to return (from config if not specified)
+            category: Filter by arXiv category
+
+        Returns:
+            List of result dictionaries
+        """
+        # Get configuration values
+        search_config = self.config.get("search", {})
+        default_top_k = search_config.get("top_k", 10)
+        min_similarity = search_config.get("min_similarity", 0.6)
+
+        top_k = top_k if top_k is not None else default_top_k
+
+        # Embed the query
+        query_embedding = self.embed_query(query, model_name)
+        if query_embedding is None:
+            self.logger = logging.getLogger("search")
+            self.logger.error("Failed to embed query")
+            return []
+
+        # Search by embedding
+        results = self.search_by_embedding(
+            query_embedding=query_embedding,
+            model_name=model_name,
+            top_k=top_k,
+            min_similarity=min_similarity
+        )
+
+        # Filter by category if specified
+        if category:
+            results = [r for r in results if r.get("category") == category]
+
+        return results

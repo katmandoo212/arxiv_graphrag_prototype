@@ -150,3 +150,49 @@ class PaperSearcher:
                 results.append(dict(record))
 
         return results
+
+    def search(
+        self,
+        query: str,
+        model_name: str = "nomic-embed-text-v2-moe",
+        top_k: Optional[int] = None,
+        category: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Search for papers by query.
+
+        Args:
+            query: Search query text
+            model_name: Model name to use
+            top_k: Number of results to return (from config if not specified)
+            category: Filter by arXiv category
+
+        Returns:
+            List of result dictionaries
+        """
+        # Get configuration values
+        search_config = self.config.get("search", {})
+        default_top_k = search_config.get("top_k", 10)
+        min_similarity = search_config.get("min_similarity", 0.6)
+
+        top_k = top_k if top_k is not None else default_top_k
+
+        # Embed the query
+        query_embedding = self.embed_query(query, model_name)
+        if query_embedding is None:
+            self.logger.error("Failed to embed query")
+            return []
+
+        # Search by embedding
+        results = self.search_by_embedding(
+            query_embedding=query_embedding,
+            model_name=model_name,
+            top_k=top_k,
+            min_similarity=min_similarity
+        )
+
+        # Filter by category if specified
+        if category:
+            results = [r for r in results if r.get("category") == category]
+
+        return results
