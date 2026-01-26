@@ -234,3 +234,13 @@ class TestPaperSearcher:
             assert results[0]["score"] == 0.95
 
             search.close()
+
+    def test_cli_parsing_basic_search(self):
+        """Test that CLI parses basic search arguments."""
+        from scripts.search_papers import parse_arguments
+
+        args = parse_arguments(["machine learning"])
+        assert args.query == "machine learning"
+        assert args.model == "nomic-embed-text-v2-moe"
+        assert args.top_k is None
+        assert args.category is None
