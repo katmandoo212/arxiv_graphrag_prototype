@@ -19,7 +19,7 @@ models:
     dimension: 768
     title_property: title_embedding_nomic_v2
     abstract_property: abstract_embedding_nomic_v2
-    query_prefix: search_query:
+    query_prefix: "search_query:"
   mxbai-embed-large:
     name: mxbai-embed-large:latest
     dimension: 1024

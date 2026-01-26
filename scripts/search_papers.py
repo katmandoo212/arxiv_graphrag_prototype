@@ -313,3 +313,75 @@ Examples:
     )
 
     return parser.parse_args(args)
+
+
+def main():
+    """Main entry point for the search script."""
+    args = parse_arguments()
+
+    # Setup logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(levelname)s: %(message)s'
+    )
+    logger = logging.getLogger("search")
+
+    logger.info(f"Searching for: '{args.query}'")
+    logger.info(f"Using model: {args.model}")
+
+    # Load configuration
+    config_path = Path(args.config)
+    if not config_path.exists():
+        logger.warning(f"Config file not found: {args.config}")
+        config = {}
+    else:
+        with open(config_path, "r") as f:
+            config = yaml.safe_load(f)
+
+    # Initialize searcher
+    try:
+        searcher = PaperSearcher(
+            neo4j_uri="bolt://localhost:7687",
+            neo4j_username="neo4j",
+            neo4j_password="password",
+            ollama_url=args.ollama_url,
+            config_path=args.config if config_path.exists() else None
+        )
+        searcher.config = config
+
+        # Get top_k from args or config
+        top_k = args.top_k or config.get("search", {}).get("top_k", 10)
+        min_sim = args.min_similarity or config.get("search", {}).get("min_similarity", 0.6)
+
+        # Perform search
+        results = searcher.search(
+            query=args.query,
+            model_name=args.model,
+            top_k=top_k,
+            category=args.category
+        )
+
+        # Filter by similarity if specified
+        if min_sim > 0:
+            results = [r for r in results if r.get("score", 0) >= min_sim]
+
+        # Format results
+        output_config = config.get("output", {})
+        formatted = format_results(
+            results,
+            max_abstract_length=output_config.get("max_abstract_length", 200),
+            truncate=output_config.get("truncate", True)
+        )
+
+        # Display results
+        display_results(formatted, show_scores=output_config.get("show_scores", True))
+
+        searcher.close()
+
+    except Exception as e:
+        logger.error(f"Error during search: {e}")
+        raise
+
+
+if __name__ == "__main__":
+    main()

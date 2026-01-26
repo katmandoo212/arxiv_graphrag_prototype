@@ -314,6 +314,6 @@ class TestMain:
         mock_instance.search.assert_called_once_with(
             query="test query",
             model_name="nomic-embed-text-v2-moe",
-            top_k=None,
+            top_k=10,
             category=None
         )
