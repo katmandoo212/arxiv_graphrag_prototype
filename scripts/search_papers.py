@@ -196,3 +196,62 @@ class PaperSearcher:
             results = [r for r in results if r.get("category") == category]
 
         return results
+
+
+def parse_arguments(args=None):
+    """Parse command-line arguments."""
+    parser = argparse.ArgumentParser(
+        description="Search arXiv papers using vector similarity",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  python scripts/09_search_papers.py "machine learning"
+  python scripts/09_search_papers.py "deep learning" --model mxbai-embed-large
+  python scripts/09_search_papers.py "neural networks" --category cs.AI --top-k 5
+        """
+    )
+
+    parser.add_argument(
+        "query",
+        help="Search query text"
+    )
+
+    parser.add_argument(
+        "--model",
+        default="nomic-embed-text-v2-moe",
+        choices=["nomic-embed-text-v2-moe", "mxbai-embed-large", "bge-m3"],
+        help="Embedding model to use (default: nomic-embed-text-v2-moe)"
+    )
+
+    parser.add_argument(
+        "--top-k",
+        type=int,
+        default=None,
+        help="Number of results to return (default: 10 from config)"
+    )
+
+    parser.add_argument(
+        "--category",
+        help="Filter by arXiv category (e.g., cs.AI, cs.LG)"
+    )
+
+    parser.add_argument(
+        "--config",
+        default="config/search.yaml",
+        help="Path to search configuration file (default: config/search.yaml)"
+    )
+
+    parser.add_argument(
+        "--ollama-url",
+        default="http://localhost:11434",
+        help="Ollama API URL (default: http://localhost:11434)"
+    )
+
+    parser.add_argument(
+        "--min-similarity",
+        type=float,
+        default=None,
+        help="Minimum similarity score (0-1, default: 0.6 from config)"
+    )
+
+    return parser.parse_args(args)
