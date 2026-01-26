@@ -1,0 +1,34 @@
+# Search settings
+search:
+  default_model: nomic-embed-text-v2-moe
+  top_k: 10
+  min_similarity: 0.6
+  search_title_weight: 0.7
+  search_abstract_weight: 0.3
+
+# Output settings
+output:
+  show_scores: true
+  max_abstract_length: 200
+  truncate: true
+
+# Available models (must match embedding script config)
+models:
+  nomic-embed-text-v2-moe:
+    name: nomic-embed-text-v2-moe:latest
+    dimension: 768
+    title_property: title_embedding_nomic_v2
+    abstract_property: abstract_embedding_nomic_v2
+    query_prefix: search_query:
+  mxbai-embed-large:
+    name: mxbai-embed-large:latest
+    dimension: 1024
+    title_property: title_embedding_mxbai_large
+    abstract_property: abstract_embedding_mxbai_large
+    query_prefix: null
+  bge-m3:
+    name: bge-m3:latest
+    dimension: 1024
+    title_property: title_embedding_bge_m3
+    abstract_property: abstract_embedding_bge_m3
+    query_prefix: null
