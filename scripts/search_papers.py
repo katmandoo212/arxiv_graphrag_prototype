@@ -198,6 +198,64 @@ class PaperSearcher:
         return results
 
 
+def format_results(
+    results: List[Dict[str, Any]],
+    max_abstract_length: int = 200,
+    truncate: bool = True
+) -> List[Dict[str, Any]]:
+    """
+    Format search results for display.
+
+    Args:
+        results: List of search result dictionaries
+        max_abstract_length: Maximum abstract length before truncation
+        truncate: Whether to truncate long abstracts
+
+    Returns:
+        Formatted results with truncated abstracts if needed
+    """
+    formatted = []
+    for result in results:
+        formatted_result = dict(result)
+
+        abstract = result.get("abstract", "")
+        if abstract and truncate and len(abstract) > max_abstract_length:
+            formatted_result["original_abstract_length"] = len(abstract)
+            formatted_result["abstract"] = abstract[:max_abstract_length - 3] + "..."
+        else:
+            formatted_result["original_abstract_length"] = len(abstract)
+
+        formatted.append(formatted_result)
+
+    return formatted
+
+
+def display_results(results: List[Dict[str, Any]], show_scores: bool = True):
+    """
+    Display search results to console.
+
+    Args:
+        results: List of search result dictionaries
+        show_scores: Whether to show similarity scores
+    """
+    if not results:
+        print("No results found.")
+        return
+
+    print(f"\n{'='*60}")
+    print(f"Found {len(results)} result(s)")
+    print(f"{'='*60}\n")
+
+    for i, result in enumerate(results, 1):
+        score_text = f" (score: {result['score']:.3f})" if show_scores else ""
+        print(f"{i}. {result['title']}{score_text}")
+        print(f"   arXiv ID: {result['arxiv_id']}")
+        print(f"   Category: {result.get('category', 'N/A')}")
+        print(f"   Published: {result.get('published', 'N/A')}")
+        print(f"   Abstract: {result.get('abstract', 'N/A')}")
+        print()
+
+
 def parse_arguments(args=None):
     """Parse command-line arguments."""
     parser = argparse.ArgumentParser(
