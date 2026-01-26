@@ -50,6 +50,7 @@ class PaperSearcher:
             neo4j_uri, auth=(neo4j_username, neo4j_password)
         )
         self.ollama = OllamaEmbedder(base_url=ollama_url)
+        self.logger = logging.getLogger(__name__)
 
         # Load search configuration
         if config_path:
@@ -79,7 +80,6 @@ class PaperSearcher:
         model_key = model_name.split(":")[0]  # Handle :latest suffix
 
         if model_key not in models:
-            self.logger = logging.getLogger("search")
             self.logger.error(f"Model {model_key} not found in configuration")
             return None
 
@@ -115,7 +115,6 @@ class PaperSearcher:
         model_key = model_name.split(":")[0]
 
         if model_key not in models:
-            self.logger = logging.getLogger("search")
             self.logger.error(f"Model {model_key} not found in configuration")
             return []
 
