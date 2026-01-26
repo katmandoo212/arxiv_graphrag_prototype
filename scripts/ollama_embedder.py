@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Ollama embedding client - reusable module for generating embeddings."""
 
+import json
 import time
 from typing import List, Optional
 
@@ -8,12 +9,18 @@ import requests
 
 
 class OllamaEmbedder:
-    """Client for generating embeddings using Ollama."""
+    """Client for generating embeddings using Ollama.
+
+    Example:
+        with OllamaEmbedder() as embedder:
+            embedding = embedder.get_embedding("Hello world", "nomic-embed-text")
+            print(embedding[:5])
+    """
 
     def __init__(
         self,
         base_url: str = "http://localhost:11434",
-        timeout: int = 120
+        timeout: float = 120
     ):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
@@ -53,7 +60,7 @@ class OllamaEmbedder:
                 response.raise_for_status()
                 data = response.json()
                 embedding = data.get("embedding")
-                if embedding and len(embedding) > 0:
+                if embedding:
                     return embedding
                 return None
             except requests.exceptions.Timeout:
@@ -66,8 +73,6 @@ class OllamaEmbedder:
                     time.sleep(2 ** attempt)
                 else:
                     return None
-            except Exception:
-                return None
 
         return None
 
@@ -81,10 +86,24 @@ class OllamaEmbedder:
             data = response.json()
             models = data.get("models", [])
             for m in models:
-                if m.get("name") == model:
+                name = m.get("name")
+                if name == model:
                     return True
-                if m.get("name").split(":")[0] == model.split(":")[0]:
+                if name and name.split(":")[0] == model.split(":")[0]:
                     return True
             return False
-        except Exception:
+        except (requests.exceptions.RequestException, json.JSONDecodeError):
             return False
+
+    def close(self) -> None:
+        """Close the HTTP session."""
+        self.session.close()
+
+    def __enter__(self):
+        """Support context manager protocol."""
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """Support context manager protocol."""
+        self.close()
+        return False
