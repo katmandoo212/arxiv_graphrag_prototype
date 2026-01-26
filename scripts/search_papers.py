@@ -62,3 +62,31 @@ class PaperSearcher:
         """Close Neo4j driver."""
         if hasattr(self, 'driver'):
             self.driver.close()
+
+    def embed_query(self, query: str, model_name: str) -> Optional[List[float]]:
+        """
+        Embed a search query using the specified model.
+
+        Args:
+            query: Search query text
+            model_name: Model name (key from config, e.g., "nomic-embed-text-v2-moe")
+
+        Returns:
+            List of floats representing the embedding, or None on failure
+        """
+        # Get model configuration
+        models = self.config.get("models", {})
+        model_key = model_name.split(":")[0]  # Handle :latest suffix
+
+        if model_key not in models:
+            self.logger = logging.getLogger("search")
+            self.logger.error(f"Model {model_key} not found in configuration")
+            return None
+
+        model_config = models[model_key]
+        # Use "name" from config, or default to model_key + ":latest"
+        ollama_model = model_config.get("name", f"{model_key}:latest")
+        query_prefix = model_config.get("query_prefix")
+
+        # Generate embedding with prefix
+        return self.ollama.get_embedding(query, ollama_model, prefix=query_prefix)
