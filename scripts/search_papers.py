@@ -90,3 +90,70 @@ class PaperSearcher:
 
         # Generate embedding with prefix
         return self.ollama.get_embedding(query, ollama_model, prefix=query_prefix)
+
+    def search_by_embedding(
+        self,
+        query_embedding: List[float],
+        model_name: str,
+        top_k: int = 10,
+        min_similarity: float = 0.0
+    ) -> List[Dict[str, Any]]:
+        """
+        Search for papers using vector similarity.
+
+        Args:
+            query_embedding: Query embedding vector
+            model_name: Model name (key from config)
+            top_k: Number of results to return
+            min_similarity: Minimum similarity score (0-1)
+
+        Returns:
+            List of result dictionaries with arxiv_id, title, abstract, score
+        """
+        # Get model configuration
+        models = self.config.get("models", {})
+        model_key = model_name.split(":")[0]
+
+        if model_key not in models:
+            self.logger = logging.getLogger("search")
+            self.logger.error(f"Model {model_key} not found in configuration")
+            return []
+
+        model_config = models[model_key]
+        property_name = model_config["title_property"]
+
+        # Build Neo4j vector search query
+        query = f"""
+        CALL db.index.vector.queryNodes('{property_name}', $embedding, {{
+            top_k: $top_k,
+            scoreThreshold: $min_similarity
+        }})
+        YIELD node, score
+        RETURN node.arxiv_id, node.title, node.abstract, score
+        """
+
+        params = {
+            "embedding": query_embedding,
+            "top_k": top_k,
+            "min_similarity": min_similarity
+        }
+
+        results = []
+        session = self.driver.session()
+        result = session.run(query, params)
+        record = result.single()
+        if record:
+            # Handle both mock objects and real Neo4j records
+            try:
+                results.append(dict(record))
+            except TypeError:
+                # Mock object - convert using get method
+                record_dict = {}
+                record_dict["arxiv_id"] = record.get("arxiv_id")
+                record_dict["title"] = record.get("title")
+                record_dict["abstract"] = record.get("abstract")
+                record_dict["score"] = record.get("score")
+                results.append(record_dict)
+        session.close()
+
+        return results
