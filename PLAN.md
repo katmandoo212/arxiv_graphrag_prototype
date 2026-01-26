@@ -1,0 +1,164 @@
+# arXiv GraphRAG Prototype - Development Plan
+
+## Current Status
+
+- **Completed**:
+  - All 934 papers with nomic-embed-text-v2-moe embeddings (using `search_document:` prefix)
+  - mxbai-embed-large: 934 titles, 933 abstracts
+  - bge-m3: 499 papers (needs completion)
+  - Git repository initialized with .gitignore (data/ and PDFs excluded)
+
+---
+
+## Immediate Next Steps
+
+### 1. Query/Search Interface
+Create a script to search papers using the embeddings.
+
+**Requirements:**
+- Embed user queries with `"search_query: "` prefix for nomic model
+- Use Neo4j vector similarity search to find relevant papers
+- Return ranked results with similarity scores
+- Support filtering by category
+
+**File to create:** `scripts/09_search_papers.py`
+
+---
+
+### 2. Complete Remaining Embeddings
+Finish embeddings for all models.
+
+**Tasks:**
+- Complete bge-m3 embeddings for remaining ~435 papers
+- Regenerate mxbai-embed-large abstract embeddings (1 missing)
+- Verify all embeddings are correctly stored
+
+---
+
+## Feature Development
+
+### 3. Graph Traversal
+Leverage citation relationships for paper discovery.
+
+**Features:**
+- Find papers that cite a given paper
+- Find papers cited by a given paper
+- Build citation chains/networks
+- Find influential papers (high citation count)
+
+**File to create:** `scripts/10_traverse_citations.py`
+
+---
+
+### 4. Entity-Based Search
+Search papers by extracted entities.
+
+**Features:**
+- Search by author name
+- Search by institution/organization
+- Filter by publication date
+- Entity co-occurrence analysis
+
+**File to create:** `scripts/11_entity_search.py`
+
+---
+
+### 5. Hybrid Search
+Combine vector similarity with graph relationships.
+
+**Features:**
+- "Find papers similar to X, also show papers they cite"
+- Rank results by combined similarity + graph score
+- Explain results (why these papers are related)
+
+**File to create:** `scripts/12_hybrid_search.py`
+
+---
+
+## Infrastructure
+
+### 6. Incremental Updates
+Add functionality to fetch new arXiv papers daily.
+
+**Features:**
+- Track last fetched date in database
+- Only process new papers
+- Update embeddings incrementally
+- Update citation graph
+
+**File to create:** `scripts/13_update_papers.py`
+
+---
+
+### 7. User Interface
+Create a web UI for querying.
+
+**Options:**
+- Chainlit (already available in environment)
+- Streamlit
+- Simple Flask/FastAPI
+
+**Features:**
+- Search bar for queries
+- Display paper results
+- Show citation relationships
+- Filter by category
+
+**Directory to create:** `web/`
+
+---
+
+### 8. Visualization
+Graph visualization of papers and citations.
+
+**Tools to consider:**
+- Neo4j Bloom
+- Cytoscape.js
+- PyVis
+
+**Features:**
+- Interactive graph view
+- Highlight paths between papers
+- Filter by category/time
+
+---
+
+## Configuration Changes Needed
+
+### Update `config/settings.yaml`
+```yaml
+# Add search settings
+search:
+  top_k: 10
+  min_similarity: 0.7
+  default_model: nomic-embed-text-v2-moe
+
+# Add update settings
+update:
+  enabled: true
+  schedule: daily  # or manual
+  last_run: null
+```
+
+---
+
+## Database Schema Enhancements
+
+### Consider Adding:
+- `last_updated` timestamp on Paper nodes
+- Citation count property for faster queries
+- Index on publication date
+- Full-text search indexes (if Neo4j supports)
+
+---
+
+## Priority Order
+
+1. **High Priority:** Query/Search Interface (enables basic usage)
+2. **High Priority:** Complete Remaining Embeddings (ensures consistency)
+3. **Medium Priority:** Graph Traversal (leverages citation graph)
+4. **Medium Priority:** User Interface (makes it usable)
+5. **Low Priority:** Entity-Based Search (additional filtering)
+6. **Low Priority:** Hybrid Search (advanced features)
+7. **Low Priority:** Visualization (nice-to-have)
+8. **Low Priority:** Incremental Updates (maintenance feature)
