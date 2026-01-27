@@ -24,6 +24,18 @@
     - Entity co-occurrence analysis
     - Find related entities
     - Entity statistics
+  - Hybrid Search (`scripts/12_hybrid_search.py`)
+    - Combine vector similarity + citation graph scores
+    - Expand search into citation neighborhood
+    - Explain why papers are related
+    - Configurable similarity vs. graph weights
+  - Incremental Updates (`scripts/13_update_papers.py`)
+    - Track last fetched date in database
+    - Fetch new papers from arXiv based on latest date
+    - Incremental processing: fetch → import → download → extract → embed → update
+    - Optional skip flags for each step
+    - Dry-run mode for testing
+    - Statistics command for checking database state
   - All 934 papers with embeddings for all 3 models:
     - nomic-embed-text-v2-moe: 934 titles, 934 abstracts
     - mxbai-embed-large: 934 titles, 934 abstracts

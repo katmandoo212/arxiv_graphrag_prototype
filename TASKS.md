@@ -5,9 +5,9 @@
 | Category | Completed | In Progress | Pending |
 |----------|-----------|------------|---------|
 | Immediate | 2 | 0 | 0 |
-| Feature Development | 2 | 0 | 1 |
-| Infrastructure | 1 | 0 | 2 |
-| **Total** | **5** | **0** | **3** |
+| Feature Development | 4 | 0 | 1 |
+| Infrastructure | 1 | 0 | 0 |
+| **Total** | **7** | **0** | **1** |
 
 ---
 
@@ -109,26 +109,58 @@
 
 Current database stats: 305 entities (100 methods, 205 concepts), 3967 authors, 10 categories.
 
+#### Task 5: Hybrid Search - Completed 2026-01-26
+
+Created `scripts/12_hybrid_search.py` with full hybrid search functionality:
+
+**Implemented commands:**
+- `search <query>` - Hybrid search combining similarity and graph scores
+- `expand <query>` - Find papers similar to query, also show papers they cite
+- `neighborhood <query>` - Show papers in citation neighborhood of similar papers
+- `explain <query>` - Hybrid search with detailed explanations
+
+**Scoring algorithm:**
+- Similarity score: Vector similarity from embeddings (0-1)
+- Graph score: Based on citation authority (incoming citations) and coverage (outgoing citations)
+- Hybrid score: Weighted combination (default: 70% similarity, 30% graph)
+- Configurable weights via `--similarity-weight` and `--graph-weight` options
+
+**Note:** Citation graph currently has only 7 papers, so graph scores are mostly 0. More papers will be added as full_text extraction continues.
+
 ---
 
 ### 5. Hybrid Search
 **File:** `scripts/12_hybrid_search.py`
 
-- [ ] "Find papers similar to X, also show papers they cite"
-  - [ ] Combine vector similarity + citation graph
-  - [ ] Implement result fusion
-- [ ] Rank results by combined similarity + graph score
-  - [ ] Define scoring algorithm
-  - [ ] Tune weights for similarity vs. graph
-- [ ] Explain results (why these papers are related)
-  - [ ] Generate explanations
-  - [ ] Show citation paths
-- [ ] Test hybrid search
-- [ ] Document usage
+- [x] "Find papers similar to X, also show papers they cite"
+  - [x] Combine vector similarity + citation graph
+  - [x] Implement result fusion
+- [x] Rank results by combined similarity + graph score
+  - [x] Define scoring algorithm
+  - [x] Tune weights for similarity vs. graph
+- [x] Explain results (why these papers are related)
+  - [x] Generate explanations
+  - [x] Show citation paths
+- [x] Test hybrid search
+- [x] Document usage
 
-**Status:** `[ ]` Not Started
+**Status:** `[x]` Completed
 **Assigned:**
-**Notes:**
+**Notes:** Completed 2026-01-26. Created `scripts/12_hybrid_search.py` with commands:
+- `search <query>` - Hybrid search combining similarity and graph
+- `expand <query>` - Find papers similar to query, also show papers they cite
+- `neighborhood <query>` - Show papers in citation neighborhood of similar papers
+- `explain <query>` - Hybrid search with detailed explanations
+
+**Scoring algorithm:**
+- Similarity score: Vector similarity from embeddings (0-1)
+- Graph score: Based on citation authority and coverage (0-1)
+- Hybrid score: Weighted combination (default: 70% similarity, 30% graph)
+- Configurable weights via `--similarity-weight` and `--graph-weight` options
+
+**Note:** Citation graph currently has only 7 papers, so graph scores are mostly 0. More papers will be added as full_text extraction continues.
+
+---
 
 ---
 
@@ -137,24 +169,40 @@ Current database stats: 305 entities (100 methods, 205 concepts), 3967 authors, 
 ### 6. Incremental Updates
 **File:** `scripts/13_update_papers.py`
 
-- [ ] Track last fetched date in database
-  - [ ] Add property to configuration or DB
-  - [ ] Save/update after fetch
-- [ ] Only process new papers
-  - [ ] Query papers newer than last fetch date
-  - [ ] Skip existing papers
-- [ ] Update embeddings incrementally
-  - [ ] Only generate embeddings for new papers
-  - [ ] Update vector indexes
-- [ ] Update citation graph
-  - [ ] Re-extract citations for new papers
-  - [ ] Update citation relationships
-- [ ] Test incremental update
-- [ ] Document usage
+- [x] Track last fetched date in database
+  - [x] Add property to configuration or DB
+  - [x] Save/update after fetch
+- [x] Only process new papers
+  - [x] Query papers newer than last fetch date
+  - [x] Skip existing papers
+- [x] Update embeddings incrementally
+  - [x] Only generate embeddings for new papers
+  - [x] Update vector indexes
+- [x] Update citation graph
+  - [x] Re-extract citations for new papers
+  - [x] Update citation relationships
+- [x] Test incremental update
+- [x] Document usage
 
-**Status:** `[ ]` Not Started
+**Status:** `[x]` Completed
 **Assigned:**
-**Notes:**
+**Notes:** Completed 2026-01-26. Created `scripts/13_update_papers.py` with features:
+- Track last fetch date in `config/update_config.yaml`
+- Fetch new papers from arXiv based on latest date in database
+- Incremental processing: fetch → import → download PDFs → extract text → generate embeddings → update citations
+- Optional steps can be skipped with flags: `--skip-download`, `--skip-text`, `--skip-embeddings`, `--skip-citations`
+- Dry-run mode for testing: `--dry-run`
+- Statistics command: `--stats-only`
+
+**Usage:**
+```bash
+python scripts/13_update_papers.py
+python scripts/13_update_papers.py --days 7 --max-results 100
+python scripts/13_update_papers.py --stats-only
+python scripts/13_update_papers.py --dry-run
+```
+
+---
 
 ---
 
