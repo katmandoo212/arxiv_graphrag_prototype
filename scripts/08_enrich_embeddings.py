@@ -37,18 +37,21 @@ EMBEDDING_MODELS: Dict[str, Dict[str, Any]] = {
         "property_suffix": "nomic_v2",
         "document_prefix": "search_document: ",
         "query_prefix": "search_query: ",
+        "max_abstract_length": 1500,  # Context limit ~1600 chars
     },
     "mxbai-embed-large": {
         "model": "mxbai-embed-large:latest",
         "dimension": 1024,
         "description": "MXBAI Embed Large - High-quality semantic search",
         "property_suffix": "mxbai_large",
+        "max_abstract_length": 1500,  # Safe limit
     },
     "bge-m3": {
         "model": "bge-m3:latest",
         "dimension": 1024,
         "description": "BGE-M3 - Multilingual embedding model",
         "property_suffix": "bge_m3",
+        "max_abstract_length": 1500,  # Safe limit
     },
 }
 
@@ -381,8 +384,17 @@ class EmbeddingEnricher:
             self.logger.debug(
                 f"Generating abstract embedding for {paper['arxiv_id']}"
             )
+            # Truncate abstract to max length for this model
+            abstract_text = paper["abstract"]
+            max_len = model_config.get("max_abstract_length")
+            if max_len and len(abstract_text) > max_len:
+                abstract_text = abstract_text[:max_len]
+                self.logger.debug(
+                    f"Truncated abstract for {paper['arxiv_id']} from {len(paper['abstract'])} to {len(abstract_text)} chars"
+                )
+
             abstract_emb = self.ollama.get_embedding(
-                paper["abstract"], ollama_model, prefix=doc_prefix)
+                abstract_text, ollama_model, prefix=doc_prefix)
             if abstract_emb:
                 embeddings["abstract_embedding"] = abstract_emb
             else:

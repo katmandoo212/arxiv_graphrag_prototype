@@ -7,3 +7,4 @@ tenacity
 langdetect
 pypdf>=3.0.0
 neo4j>=5.0.0
+chainlit>=1.0.0

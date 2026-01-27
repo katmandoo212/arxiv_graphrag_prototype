@@ -3,9 +3,31 @@
 ## Current Status
 
 - **Completed**:
-  - All 934 papers with nomic-embed-text-v2-moe embeddings (using `search_document:` prefix)
-  - mxbai-embed-large: 934 titles, 933 abstracts
-  - bge-m3: 499 papers (needs completion)
+  - Query/Search Interface (`scripts/09_search_papers.py`)
+  - Graph Traversal (`scripts/10_traverse_citations.py`)
+    - Find papers that cite a given paper
+    - Find papers cited by a given paper
+    - Build citation networks (BFS traversal)
+    - Find citation paths between papers
+    - Find influential papers by citation count
+    - Global citation statistics
+  - User Interface (`web/streamlit_app.py`) - Streamlit web UI
+    - Semantic search with model selection
+    - Category filtering
+    - Citation exploration (papers citing/cited)
+    - Paper details view
+  - Entity-Based Search (`scripts/11_entity_search.py`)
+    - Search papers by entity (methods, concepts, datasets, metrics, tools)
+    - Search papers by author
+    - Search papers by category
+    - Filter by publication date
+    - Entity co-occurrence analysis
+    - Find related entities
+    - Entity statistics
+  - All 934 papers with embeddings for all 3 models:
+    - nomic-embed-text-v2-moe: 934 titles, 934 abstracts
+    - mxbai-embed-large: 934 titles, 934 abstracts
+    - bge-m3: 934 titles, 934 abstracts
   - Git repository initialized with .gitignore (data/ and PDFs excluded)
 
 ---
