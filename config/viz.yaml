@@ -1,0 +1,112 @@
+# Visualization configuration for arXiv citation graph
+
+visualization:
+  # Output directory for generated HTML files
+  output_dir: data/visualizations
+
+  # Default depth for network traversal
+  default_depth: 2
+
+  # Maximum number of nodes to include in visualizations
+  max_nodes: 100
+
+  # Minimum citation count for influential papers
+  min_citations: 1
+
+  # Physics simulation settings
+  physics:
+    enabled: true
+    # Node repulsion strength (higher = nodes push apart more)
+    repulsion: 300
+    # Spring length for connected nodes
+    spring_length: 100
+    # Spring strength (higher = stiffer connections)
+    spring_strength: 0.1
+    # Gravity (pulls nodes to center)
+    gravity: -100
+
+  # Node styling
+  node:
+    # Base node size
+    base_size: 10
+    # Size multiplier per citation
+    citation_size_multiplier: 2
+    # Font size
+    font_size: 12
+    # Border width
+    border_width: 2
+
+  # Edge styling
+  edge:
+    # Default edge width
+    width: 1
+    # Edge opacity (0-1)
+    opacity: 0.6
+    # Whether to show arrows on edges
+    arrows: true
+
+  # Color scheme
+  colors:
+    # Default node color
+    node: "#3498db"
+    # Default edge color
+    edge: "#95a5a6"
+    # Highlight color for start nodes / path nodes
+    highlight: "#e74c3c"
+    # Color for nodes with no citations
+    no_citations: "#bdc3c7"
+
+    # Category-specific colors
+    category_colors:
+      # Computer Science - Artificial Intelligence
+      cs.AI: "#e74c3c"
+      # Computer Science - Learning
+      cs.LG: "#3498db"
+      # Computer Science - Computation and Language
+      cs.CL: "#2ecc71"
+      # Mathematics - Statistics
+      math.ST: "#f39c12"
+      # Computer Science - Computer Vision
+      cs.CV: "#9b59b6"
+      # Computer Science - Neural and Evolutionary Computing
+      cs.NE: "#1abc9c"
+      # Computer Science - Information Theory
+      cs.IT: "#e67e22"
+      # Computer Science - Robotics
+      cs.RO: "#d35400"
+      # Mathematics - Optimization
+      math.OC: "#16a085"
+      # Default color for other categories
+      default: "#95a5a6"
+
+  # Layout options
+  layout:
+    # Layout algorithm: 'barnes_hut', 'repulsion', 'hierarchical'
+    algorithm: "barnes_hut"
+    # For hierarchical: 'UD' (up-down), 'DU' (down-up), 'LR' (left-right), 'RL' (right-left)
+    direction: "UD"
+    # Centralization (0-1) - higher = more centered
+    centralization: 0.5
+
+  # Interaction options
+  interaction:
+    # Enable hover tooltips
+    tooltips: true
+    # Enable drag and drop
+    drag_nodes: true
+    # Enable zoom
+    zoom: true
+    # Enable pan
+    pan: true
+    # Show physics toggle button
+    physics_toggle: true
+
+  # Export options
+  export:
+    # Background color for exported images
+    background_color: "#ffffff"
+    # Show physics on load
+    show_physics: true
+    # Default view options
+    neighborhood_highlight: true
+    hide_edges_on_drag: false

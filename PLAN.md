@@ -36,6 +36,15 @@
     - Optional skip flags for each step
     - Dry-run mode for testing
     - Statistics command for checking database state
+  - Graph Visualization (`scripts/14_visualize_graph.py`) - PyVis-based interactive visualization
+    - Build citation networks around papers
+    - Visualize citation paths between papers
+    - Show most influential papers
+    - Visualize papers by category
+    - List categories with paper counts
+    - Configurable styling (node size by citations, color by category)
+    - Physics simulation for automatic layout
+    - Standalone HTML output files
   - All 934 papers with embeddings for all 3 models:
     - nomic-embed-text-v2-moe: 934 titles, 934 abstracts
     - mxbai-embed-large: 934 titles, 934 abstracts
@@ -142,18 +151,33 @@ Create a web UI for querying.
 
 ---
 
-### 8. Visualization
+### 8. Visualization ~~(In Progress)~~ **COMPLETED**
 Graph visualization of papers and citations.
 
-**Tools to consider:**
-- Neo4j Bloom
-- Cytoscape.js
-- PyVis
+**Chosen Tool:** PyVis
 
-**Features:**
-- Interactive graph view
-- Highlight paths between papers
-- Filter by category/time
+**Files Created:**
+- `config/viz.yaml` - Visualization configuration (colors, physics, styling)
+- `scripts/14_visualize_graph.py` - Visualization script with CitationGraphVisualizer class
+
+**Features Implemented:**
+- [x] Interactive graph view with PyVis
+- [x] Highlight paths between papers
+- [x] Filter by category (time filter deferred for future)
+- [x] Node size based on citation count
+- [x] Node color by category (configurable)
+- [x] Physics simulation for layout
+- [x] Standalone HTML output
+- [x] Browser auto-open option
+
+**Commands:**
+```bash
+python scripts/14_visualize_graph.py network <arxiv_id> [--depth N] [--max-nodes N]
+python scripts/14_visualize_graph.py paths <from> <to> [--max-paths N]
+python scripts/14_visualize_graph.py influential [--limit N] [--min-citations N]
+python scripts/14_visualize_graph.py category <code> [--limit N]
+python scripts/14_visualize_graph.py categories
+```
 
 ---
 

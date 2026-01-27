@@ -5,9 +5,9 @@
 | Category | Completed | In Progress | Pending |
 |----------|-----------|------------|---------|
 | Immediate | 2 | 0 | 0 |
-| Feature Development | 4 | 0 | 1 |
+| Feature Development | 5 | 0 | 0 |
 | Infrastructure | 1 | 0 | 0 |
-| **Total** | **7** | **0** | **1** |
+| **Total** | **8** | **0** | **0** |
 
 ---
 
@@ -234,25 +234,73 @@ python scripts/13_update_papers.py --dry-run
 ---
 
 ### 8. Visualization
-- [ ] Choose visualization tool (Neo4j Bloom/Cytoscape.js/PyVis)
-- [ ] Set up visualization environment
-- [ ] Create interactive graph view
-  - [ ] Load paper nodes and citation edges
-  - [ ] Implement node/edge styling
-- [ ] Highlight paths between papers
-  - [ ] Add path finding algorithm
-  - [ ] Visual highlighting
-- [ ] Filter by category
-  - [ ] Add category color coding
-  - [ ] Filter controls
+- [x] Choose visualization tool (Neo4j Bloom/Cytoscape.js/PyVis) - Selected PyVis
+- [x] Set up visualization environment
+  - [x] Create `config/viz.yaml` configuration file
+  - [x] Add `pyvis>=0.3.0` to requirements.txt
+- [x] Create interactive graph view
+  - [x] Create `scripts/14_visualize_graph.py` with CitationGraphVisualizer class
+  - [x] Load paper nodes and citation edges
+  - [x] Implement node/edge styling based on citation count and category
+- [x] Highlight paths between papers
+  - [x] Add path finding algorithm (BFS)
+  - [x] Visual highlighting with different colors/shapes
+- [x] Filter by category
+  - [x] Add category color coding (configurable in viz.yaml)
+  - [x] Filter controls (category command)
 - [ ] Filter by time
-  - [ ] Add time slider or range
-- [ ] Test visualization
-- [ ] Document usage
+  - [ ] Add time slider or range (deferred - can be added later)
+- [x] Test visualization
+- [x] Document usage
 
-**Status:** `[ ]` Not Started
+**Status:** `[x]` Completed
 **Assigned:**
-**Notes:**
+**Notes:** Completed 2026-01-27. Created `scripts/14_visualize_graph.py` with PyVis-based interactive graph visualization.
+
+**Implemented commands:**
+- `network <arxiv_id>` - Build citation network around a paper
+  - `--depth N` - Set traversal depth (default: 2)
+  - `--max-nodes N` - Maximum nodes to include (default: 100)
+  - `--direction both|incoming|outgoing` - Traversal direction
+- `paths <from> <to>` - Visualize citation paths between papers
+  - `--max-paths N` - Maximum paths to find (default: 10)
+- `influential` - Visualize most influential papers
+  - `--limit N` - Number of papers (default: 20)
+  - `--min-citations N` - Minimum citation count (default: 1)
+  - `[<category>]` - Filter by category
+- `category <code>` - Visualize papers by category
+  - `--limit N` - Number of papers (default: 50)
+- `categories` - List all categories with paper counts
+
+**Features:**
+- Node size based on citation count (larger = more influential)
+- Node color by category (configurable in viz.yaml)
+- Star shape for start/path endpoint nodes
+- Edge arrows showing citation direction
+- Tooltips with paper details (title, category, year, citations)
+- Physics simulation for automatic layout (configurable)
+- Standalone HTML output files
+- Browser auto-open with `--open` flag
+
+**Usage examples:**
+```bash
+# Network around a paper
+python scripts/14_visualize_graph.py network 2301.07041 --depth 2
+
+# Paths between papers
+python scripts/14_visualize_graph.py paths 2301.07041 2301.08420
+
+# Top influential papers
+python scripts/14_visualize_graph.py influential --limit 20
+
+# Papers in a category
+python scripts/14_visualize_graph.py category cs.AI
+
+# List categories
+python scripts/14_visualize_graph.py categories
+```
+
+**Note:** Time filter (time slider/range) deferred - can be added as future enhancement. Current visualization focuses on citation relationships and category-based filtering.
 
 ---
 
