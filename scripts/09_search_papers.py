@@ -148,19 +148,86 @@ class PaperSearcher:
 
         return results
 
+    def search_chunks_by_embedding(
+        self,
+        query_embedding: List[float],
+        model_name: str,
+        top_k: int = 10,
+        min_similarity: float = 0.0
+    ) -> List[Dict[str, Any]]:
+        """
+        Search for chunks using vector similarity.
+
+        Args:
+            query_embedding: Query embedding vector
+            model_name: Model name (key from config)
+            top_k: Number of results to return
+            min_similarity: Minimum similarity score (0-1)
+
+        Returns:
+            List of result dictionaries with chunk content, paper_id, index, score
+        """
+        # Get model configuration
+        models = self.config.get("models", {})
+        model_key = model_name.split(":")[0]
+
+        if model_key not in models:
+            self.logger = logging.getLogger("search")
+            self.logger.error(f"Model {model_key} not found in configuration")
+            return []
+
+        model_config = models[model_key]
+        chunk_index_name = model_config.get("chunk_index_name")
+
+        if not chunk_index_name:
+            self.logger = logging.getLogger("search")
+            self.logger.error(f"Model {model_key} does not have a chunk_index_name configured")
+            return []
+
+        # Build Neo4j vector search query for chunks
+        query = f"""
+        CALL db.index.vector.queryNodes('{chunk_index_name}', $top_k, $embedding)
+        YIELD node, score
+        WITH node, score
+        MATCH (p:Paper)-[r:HAS_CHUNK]->(node)
+        RETURN node.chunk_id AS chunk_id,
+               node.content AS content,
+               node.index AS chunk_index,
+               p.arxiv_id AS paper_id,
+               p.title AS paper_title,
+               p.primary_category AS category,
+               score
+        ORDER BY score DESC
+        """
+
+        params = {
+            "embedding": query_embedding,
+            "top_k": top_k
+        }
+
+        results = []
+        with self.driver.session() as session:
+            result = session.run(query, params)
+            for record in result:
+                results.append(dict(record))
+
+        return results
+
     def search(
         self,
         query: str,
         model_name: str = "nomic-embed-text-v2-moe",
+        mode: str = "paper",
         top_k: Optional[int] = None,
         category: Optional[str] = None
     ) -> List[Dict[str, Any]]:
         """
-        Search for papers by query.
+        Search for papers or chunks by query.
 
         Args:
             query: Search query text
             model_name: Model name to use
+            mode: Search mode - "paper" (default), "chunk", or "hybrid"
             top_k: Number of results to return (from config if not specified)
             category: Filter by arXiv category
 
@@ -181,13 +248,21 @@ class PaperSearcher:
             self.logger.error("Failed to embed query")
             return []
 
-        # Search by embedding
-        results = self.search_by_embedding(
-            query_embedding=query_embedding,
-            model_name=model_name,
-            top_k=top_k,
-            min_similarity=min_similarity
-        )
+        # Search based on mode
+        if mode == "chunk":
+            results = self.search_chunks_by_embedding(
+                query_embedding=query_embedding,
+                model_name=model_name,
+                top_k=top_k,
+                min_similarity=min_similarity
+            )
+        else:  # mode == "paper" (default)
+            results = self.search_by_embedding(
+                query_embedding=query_embedding,
+                model_name=model_name,
+                top_k=top_k,
+                min_similarity=min_similarity
+            )
 
         # Filter by category if specified
         if category:
@@ -228,30 +303,47 @@ def format_results(
     return formatted
 
 
-def display_results(results: List[Dict[str, Any]], show_scores: bool = True):
+def display_results(results: List[Dict[str, Any]], show_scores: bool = True, mode: str = "paper"):
     """
     Display search results to console.
 
     Args:
         results: List of search result dictionaries
         show_scores: Whether to show similarity scores
+        mode: Search mode - "paper" or "chunk"
     """
     if not results:
         print("No results found.")
         return
 
     print(f"\n{'='*60}")
-    print(f"Found {len(results)} result(s)")
+    print(f"Found {len(results)} result(s) ({mode} mode)")
     print(f"{'='*60}\n")
 
-    for i, result in enumerate(results, 1):
-        score_text = f" (score: {result['score']:.3f})" if show_scores else ""
-        print(f"{i}. {result['title']}{score_text}")
-        print(f"   arXiv ID: {result['arxiv_id']}")
-        print(f"   Category: {result.get('category', 'N/A')}")
-        print(f"   Published: {result.get('published', 'N/A')}")
-        print(f"   Abstract: {result.get('abstract', 'N/A')}")
-        print()
+    if mode == "chunk":
+        # Display chunk results
+        for i, result in enumerate(results, 1):
+            score_text = f" (score: {result['score']:.3f})" if show_scores else ""
+            print(f"{i}. Paper: {result.get('paper_title', 'N/A')}{score_text}")
+            print(f"   arXiv ID: {result['paper_id']}")
+            print(f"   Chunk: {result['chunk_id']}")
+            print(f"   Category: {result.get('category', 'N/A')}")
+            # Truncate chunk content for display
+            content = result.get('content', 'N/A')
+            if content and len(content) > 300:
+                content = content[:300] + "..."
+            print(f"   Content: {content}")
+            print()
+    else:
+        # Display paper results
+        for i, result in enumerate(results, 1):
+            score_text = f" (score: {result['score']:.3f})" if show_scores else ""
+            print(f"{i}. {result['title']}{score_text}")
+            print(f"   arXiv ID: {result['arxiv_id']}")
+            print(f"   Category: {result.get('category', 'N/A')}")
+            print(f"   Published: {result.get('published', 'N/A')}")
+            print(f"   Abstract: {result.get('abstract', 'N/A')}")
+            print()
 
 
 def parse_arguments():
@@ -277,6 +369,13 @@ Examples:
         default="nomic-embed-text-v2-moe",
         choices=["nomic-embed-text-v2-moe", "mxbai-embed-large", "bge-m3"],
         help="Embedding model to use (default: nomic-embed-text-v2-moe)"
+    )
+
+    parser.add_argument(
+        "--mode",
+        default="paper",
+        choices=["paper", "chunk"],
+        help="Search mode: 'paper' (default) for paper-level search, 'chunk' for chunk-level search"
     )
 
     parser.add_argument(
@@ -355,6 +454,7 @@ def main():
         results = searcher.search(
             query=args.query,
             model_name=args.model,
+            mode=args.mode,
             top_k=top_k,
             category=args.category
         )
@@ -372,7 +472,7 @@ def main():
         )
 
         # Display results
-        display_results(formatted, show_scores=output_config.get("show_scores", True))
+        display_results(formatted, show_scores=output_config.get("show_scores", True), mode=args.mode)
 
         searcher.close()
 
