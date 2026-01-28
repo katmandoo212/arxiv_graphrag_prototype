@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash ~/.claude/plugins/cache/claude-plugins-official/superpowers/4.1.1/hooks/session-start.sh)",
+      "Bash(Get-ChildItem -Force)"
+    ]
+  }
+}

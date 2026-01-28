@@ -1,0 +1,21 @@
+# Contract source files for staleness detection
+# Generated: 2026-01-27T12:30:00Z
+
+# Database schema
+scripts/04_setup_neo4j_schema.py
+scripts/05_import_to_neo4j.py
+scripts/06_extract_entities.py
+scripts/07_build_citations.py
+
+# Configuration contracts
+config/settings.yaml
+config/search.yaml
+config/viz.yaml
+
+# API contracts (shared)
+scripts/ollama_embedder.py
+scripts/09_search_papers.py
+
+# Web UI contracts
+web/streamlit_app.py
+web/app.py
