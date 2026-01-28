@@ -9,3 +9,7 @@ pypdf>=3.0.0
 neo4j>=5.0.0
 chainlit>=1.0.0
 pyvis>=0.3.0
+dash>=2.0.0
+dash-bootstrap-components>=1.0.0
+plotly>=5.0.0
+psutil>=5.9.0

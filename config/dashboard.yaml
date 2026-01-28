@@ -1,0 +1,44 @@
+# Dashboard configuration
+app:
+  title: "arXiv GraphRAG Admin"
+  port: 8051
+  debug: true
+
+# Auto-refresh intervals (in seconds)
+refresh:
+  overview: 60
+  database: 120
+  pipeline: 10
+  health: 30
+  logs: 5
+
+# Warning and critical thresholds
+thresholds:
+  disk_warning: 80  # percent
+  disk_critical: 90 # percent
+  health_good: 95   # percent success rate
+  health_warning: 80
+  health_critical: 60
+
+# Pagination limits
+pagination:
+  job_history: 50
+  log_entries: 100
+  category_papers: 20
+
+# Neo4j query timeout (seconds)
+neo4j:
+  query_timeout: 30
+
+# Ollama settings
+ollama:
+  url: "http://localhost:11434"
+  models:
+    - "nomic-embed-text-v2-moe"
+    - "mxbai-embed-large"
+    - "bge-m3"
+
+# Log file settings
+logs:
+  directory: "data/logs"
+  max_size_mb: 10  # For pagination of large files
