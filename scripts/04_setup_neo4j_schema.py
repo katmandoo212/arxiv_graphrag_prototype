@@ -23,6 +23,8 @@ SCHEMA_QUERIES = {
         "DROP CONSTRAINT author_name_unique IF EXISTS",
         "DROP CONSTRAINT category_code_unique IF EXISTS",
         "DROP CONSTRAINT venue_name_unique IF EXISTS",
+        "DROP CONSTRAINT entity_id_unique IF EXISTS",
+        "DROP CONSTRAINT chunk_id_unique IF EXISTS",
     ],
 
     "drop_indexes": [
@@ -33,6 +35,14 @@ SCHEMA_QUERIES = {
         "DROP INDEX paper_primary_category IF EXISTS",
         "DROP INDEX paper_year IF EXISTS",
         "DROP INDEX paper_submission_date IF EXISTS",
+        "DROP INDEX entity_type_index IF EXISTS",
+        "DROP INDEX chunk_paper_id_index IF EXISTS",
+        "DROP INDEX paper_title_nomic_v2_index IF EXISTS",
+        "DROP INDEX paper_abstract_nomic_v2_index IF EXISTS",
+        "DROP INDEX paper_title_mxbai_large_index IF EXISTS",
+        "DROP INDEX paper_abstract_mxbai_large_index IF EXISTS",
+        "DROP INDEX paper_title_bge_m3_index IF EXISTS",
+        "DROP INDEX paper_abstract_bge_m3_index IF EXISTS",
     ],
 
     "drop_nodes": [
@@ -40,6 +50,8 @@ SCHEMA_QUERIES = {
         "MATCH (a:Author) DETACH DELETE a",
         "MATCH (c:Category) DETACH DELETE c",
         "MATCH (v:Venue) DETACH DELETE v",
+        "MATCH (e:Entity) DETACH DELETE e",
+        "MATCH (ch:Chunk) DETACH DELETE ch",
     ],
 
     # Create unique constraints
@@ -130,6 +142,22 @@ NODE_TYPES = """
    Properties:
      - name: string (unique) - Venue name
      - type: string - "journal" or "conference"
+
+5. Entity (Named entity)
+   Properties:
+     - entity_id: string (unique, composite: "{type}:{name}")
+     - name: string - Entity name
+     - type: string - Entity type (methods, datasets, metrics, concepts, tools)
+
+6. Chunk (Paper text chunk)
+   Properties:
+     - chunk_id: string (unique, composite: "{arxiv_id}:chunk_{index}")
+     - content: string - Chunk text content
+     - index: integer - Chunk index within paper
+     - paper_id: string - Parent paper arxiv_id
+     - parent_strategy: string - Chunking strategy used
+     - metadata: map - Additional chunk metadata
+     - created_at: datetime - Chunk creation timestamp
 """
 
 # Relationship type documentation
@@ -162,6 +190,19 @@ RELATIONSHIP_TYPES = """
    Properties:
      - similarity_score: float - Similarity based on category overlap
    Description: Papers with similar categories
+
+6. :MENTIONS (Paper) -> (Entity)
+   Properties: None
+   Description: Paper mentions a named entity
+
+7. :HAS_CHUNK (Paper) -> (Chunk)
+   Properties:
+     - order: integer - Chunk order within paper
+   Description: Paper has text chunk
+
+8. :NEXT (Chunk) -> (Chunk)
+   Properties: None
+   Description: Sequential chunk order for navigation
 """
 
 
@@ -379,7 +420,7 @@ class Neo4jSchemaManager:
         # Check node counts
         with self.driver.session(database=self.database) as session:
             results["node_counts"] = {}
-            for label in ["Paper", "Author", "Category", "Venue"]:
+            for label in ["Paper", "Author", "Category", "Venue", "Entity", "Chunk"]:
                 count_result = session.run(
                     f"MATCH (n:{label}) RETURN count(n) as count"
                 )

@@ -5,6 +5,7 @@ A GraphRAG (Graph Retrieval Augmented Generation) system for exploring arXiv res
 ## Features
 
 - **Data Pipeline**: Fetch arXiv papers, download PDFs, extract text, build graph database
+- **Configurable Chunking**: 15 chunking strategies for paper text processing
 - **Vector Search**: Semantic similarity search using multiple embedding models
 - **Citation Graph**: Explore citation relationships between papers
 - **Entity Extraction**: Extract and search by methods, datasets, metrics, concepts
@@ -229,6 +230,7 @@ python scripts/06_extract_entities.py [OPTIONS]
 | `--ollama-model` | Ollama model to use | `qwen3-next:80b-cloud` |
 | `--stats-only` | Only show entity statistics | False |
 | `--batch-delay` | Delay between batches (seconds) | `0.5` |
+| `--use-chunks` | Extract entities from paper chunks (full paper coverage) | False |
 
 **Entity Types:**
 - `methods`: Algorithms, models, techniques
@@ -253,6 +255,74 @@ python scripts/06_extract_entities.py --stats-only
 
 # Use different Ollama model
 python scripts/06_extract_entities.py --ollama-model llama3.2:latest
+
+# Extract entities from chunks (full paper coverage, no 8000 char limit)
+python scripts/06_extract_entities.py --use-chunks
+```
+
+---
+
+### 7a. Chunk Papers (`scripts/07a_chunk_papers.py`)
+
+Chunk paper full_text using configurable strategies.
+
+```bash
+python scripts/07a_chunk_papers.py [OPTIONS]
+```
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--config` | Path to configuration file | `config/settings.yaml` |
+| `--paper-id` | Process a specific paper by arXiv ID | None |
+| `--limit` | Limit number of papers to process | None |
+| `--strategy` | Override strategy for all papers | From config |
+| `--stats-only` | Only show chunk statistics | False |
+
+**Available Strategies:**
+- `paragraph`: Splits by paragraphs (double newlines)
+- `fixed-size`: Fixed character size with optional overlap
+- `sliding-window`: Sliding window with stride
+- `token-based`: Splits based on tiktoken token count
+- `recursive`: Recursively splits using separator priority
+- `semantic`: Groups sentences by semantic similarity (requires sklearn/nltk)
+- `sentence-based`: Groups sentences into chunks
+- `hierarchical`: Multi-level chunking with hierarchy
+- `content-type-aware`: Auto-detects and delegates to specialized strategy
+- `markdown`: Handles Markdown headers
+- `code`: Chunks code by functions/classes
+- `page-based`: Splits by form feed/page markers
+- `keyword-based`: Splits on specific keywords/headers
+- `structured`: Preserves JSON/XML structure
+- `agentic`: Simulates LLM-based boundaries
+
+**Configuration:**
+```yaml
+# config/settings.yaml
+chunking:
+  enabled: true
+  default_strategy: "paragraph"
+  strategy_per_category:
+    cs.AI: "semantic"
+    cs.LG: "token-based"
+  strategies:
+    fixed-size:
+      chunk_size: 1000
+      overlap: 200
+```
+
+**Examples:**
+```bash
+# Chunk all papers with default configuration
+python scripts/07a_chunk_papers.py
+
+# Chunk a single paper with semantic strategy
+python scripts/07a_chunk_papers.py --paper-id 2301.12345v1 --strategy semantic
+
+# Chunk 50 papers with fixed-size strategy
+python scripts/07a_chunk_papers.py --limit 50 --strategy fixed-size
+
+# View chunk statistics
+python scripts/07a_chunk_papers.py --stats-only
 ```
 
 ---
@@ -664,13 +734,16 @@ python scripts/03_extract_text.py
 # 5. Import to Neo4j
 python scripts/05_import_to_neo4j.py
 
-# 6. Extract entities (optional)
+# 6. Chunk papers (optional, for full paper entity extraction)
+python scripts/07a_chunk_papers.py
+
+# 7. Extract entities (optional)
 python scripts/06_extract_entities.py
 
-# 7. Build citations
+# 8. Build citations
 python scripts/07_build_citations.py
 
-# 8. Generate embeddings
+# 9. Generate embeddings
 python scripts/08_enrich_embeddings.py
 ```
 
@@ -721,6 +794,7 @@ arxiv_graphrag_prototype/
 ├── data/                   # Paper data, extracted text, logs
 ├── tests/                  # Test suite
 ├── docs/                   # Documentation
+├── CHUNKING.md             # Chunking strategies documentation
 ├── requirements.txt        # Python dependencies
 └── README.md               # This file
 ```

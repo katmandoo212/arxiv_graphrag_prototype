@@ -33,3 +33,38 @@ output:
   show_scores: true
   max_abstract_length: 200
   truncate: true
+
+# Chunking settings
+chunking:
+  enabled: true
+  default_strategy: "paragraph"
+
+  # Strategy per category (optional - overrides default for specific categories)
+  strategy_per_category:
+    cs.AI: "semantic"
+    cs.LG: "token-based"
+    cs.CL: "paragraph"
+    cs.CV: "fixed-size"
+
+  # Strategy-specific parameters
+  strategies:
+    fixed-size:
+      chunk_size: 1000
+      overlap: 200
+    sliding-window:
+      window_size: 1000
+      stride: 500
+    token-based:
+      max_tokens: 512
+      model: "cl100k_base"
+    sentence-based:
+      sentences_per_chunk: 5
+    semantic:
+      max_chunk_size: 5
+      similarity_threshold: 0.7
+    page-based:
+      page_marker: "\f"
+    keyword-based:
+      keywords: ["Chapter", "Section", "Introduction", "Conclusion", "References"]
+    hierarchical:
+      max_level: 2

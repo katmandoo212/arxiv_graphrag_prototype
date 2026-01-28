@@ -387,10 +387,30 @@ class EntityExtractor:
             result = session.run(query, params)
             return [dict(record) for record in result]
 
+    def get_paper_chunks(self, arxiv_id: str) -> List[Dict[str, Any]]:
+        """
+        Get chunks for a paper from Neo4j.
+
+        Args:
+            arxiv_id: arXiv ID of the paper
+
+        Returns:
+            List of chunk dictionaries with content and index
+        """
+        query = """
+            MATCH (p:Paper {arxiv_id: $arxiv_id})-[r:HAS_CHUNK]->(c:Chunk)
+            RETURN c.content AS content, c.index AS index
+            ORDER BY r.order
+        """
+        with self.driver.session() as session:
+            result = session.run(query, arxiv_id=arxiv_id)
+            return [dict(record) for record in result]
+
     def extract_entities_from_paper(
         self,
         paper: Dict[str, Any],
-        entity_types: List[str]
+        entity_types: List[str],
+        use_chunks: bool = False
     ) -> Dict[str, List[str]]:
         """
         Extract entities from a paper.
@@ -398,11 +418,46 @@ class EntityExtractor:
         Args:
             paper: Paper dictionary with full_text and abstract
             entity_types: List of entity types to extract
+            use_chunks: If True, extract from paper chunks instead of truncated full_text
 
         Returns:
             Dictionary mapping entity type to list of entities
         """
         entities = {et: [] for et in entity_types}
+        arxiv_id = paper["arxiv_id"]
+
+        if use_chunks:
+            # Extract entities from chunks
+            chunks = self.get_paper_chunks(arxiv_id)
+            if not chunks:
+                self.logger.warning(f"No chunks found for {arxiv_id}, falling back to abstract")
+                use_chunks = False
+            else:
+                self.logger.debug(f"Processing {len(chunks)} chunks for {arxiv_id}")
+
+                for chunk in chunks:
+                    chunk_text = chunk.get("content", "")
+                    if not chunk_text or not chunk_text.strip():
+                        continue
+
+                    for entity_type in entity_types:
+                        self.logger.debug(
+                            f"Extracting {entity_type} from chunk {chunk['index']} for {arxiv_id}"
+                        )
+                        extracted = self.ollama.extract_entities(
+                            chunk_text, entity_type
+                        )
+                        # Append to existing entities (deduplication happens later)
+                        entities[entity_type].extend(extracted)
+
+                # Deduplicate entities
+                for entity_type in entity_types:
+                    entities[entity_type] = list(set(entities[entity_type]))
+                    self.logger.debug(f"  Found {len(entities[entity_type])} unique {entity_type}")
+
+                return entities
+
+        # Original behavior: use abstract or truncated full_text
         full_text = paper.get("full_text", "")
         abstract = paper.get("abstract", "")
 
@@ -410,8 +465,6 @@ class EntityExtractor:
         text_to_analyze = abstract if abstract else full_text
         if not text_to_analyze:
             return entities
-
-        arxiv_id = paper["arxiv_id"]
 
         for entity_type in entity_types:
             self.logger.debug(
@@ -487,6 +540,7 @@ class EntityExtractor:
         paper_id: Optional[str] = None,
         limit: Optional[int] = None,
         batch_delay: float = 0.5,
+        use_chunks: bool = False,
     ) -> Dict[str, Any]:
         """
         Process papers and extract entities.
@@ -496,6 +550,7 @@ class EntityExtractor:
             paper_id: Optional paper ID to process a single paper
             limit: Optional limit on number of papers to process
             batch_delay: Delay between batches (seconds)
+            use_chunks: If True, extract entities from paper chunks instead of truncated full_text
 
         Returns:
             Summary dictionary with processing statistics
@@ -503,6 +558,7 @@ class EntityExtractor:
         self.logger.info(
             f"Starting entity extraction for types: {entity_types}"
         )
+        self.logger.info(f"Using chunks for extraction: {use_chunks}")
         self.setup_schema()
 
         # Check model availability
@@ -535,7 +591,7 @@ class EntityExtractor:
             try:
                 # Extract entities
                 entities = self.extract_entities_from_paper(
-                    paper, entity_types
+                    paper, entity_types, use_chunks=use_chunks
                 )
 
                 # Count extracted entities
@@ -674,6 +730,11 @@ def main():
         default=0.5,
         help="Delay between batches in seconds (default: 0.5)",
     )
+    parser.add_argument(
+        "--use-chunks",
+        action="store_true",
+        help="Extract entities from paper chunks instead of truncated full_text. Requires chunks to exist (run 07a_chunk_papers.py first).",
+    )
 
     args = parser.parse_args()
 
@@ -731,6 +792,7 @@ def main():
                 paper_id=args.paper_id,
                 limit=args.limit,
                 batch_delay=args.batch_delay,
+                use_chunks=args.use_chunks,
             )
 
             # Print summary
