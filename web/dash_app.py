@@ -284,18 +284,12 @@ def update_citation_stats(n):
 
 @app.callback(
     dash.Output("chart-entity-counts", "figure"),
-    [dash.Input("interval-database", "n_intervals"),
-     dash.Input("select-entity-category-filter", "value")]
+    [dash.Input("interval-database", "n_intervals")]
 )
-def update_entity_chart(n, category_filter):
+def update_entity_chart(n):
     """Update entity counts chart."""
     try:
         entity_counts = queries.get_entity_counts()
-
-        # Filter by category if specified (not implemented in query yet)
-        if category_filter != "all":
-            # For now, return all data
-            pass
 
         entity_types = ["methods", "datasets", "metrics", "concepts", "tools"]
         counts = [entity_counts.get(t, 0) for t in entity_types]
@@ -319,10 +313,9 @@ def update_entity_chart(n, category_filter):
 
 @app.callback(
     dash.Output("top-entities-table", "children"),
-    [dash.Input("interval-database", "n_intervals"),
-     dash.Input("select-entity-category-filter", "value")]
+    [dash.Input("interval-database", "n_intervals")]
 )
-def update_top_entities(n, category_filter):
+def update_top_entities(n):
     """Update top entities table."""
     try:
         top_entities = queries.get_top_entities(limit=10)
@@ -519,13 +512,10 @@ def update_pipeline_health_gauge(n):
         dash.Output("health-neo4j-status", "children"),
         dash.Output("health-neo4j-time", "children"),
         dash.Output("health-neo4j-size", "children"),
-        dash.Output("health-neo4j-queries", "children"),
-        dash.Output("card-neo4j", "style"),
     ],
-    [dash.Input("interval-health", "n_intervals"),
-     dash.Input("btn-test-neo4j", "n_clicks")]
+    [dash.Input("interval-health", "n_intervals")]
 )
-def update_neo4j_health(n, clicks):
+def update_neo4j_health(n):
     """Update Neo4j health status."""
     try:
         result = queries.test_neo4j_connection()
@@ -539,47 +529,37 @@ def update_neo4j_health(n, clicks):
                 if info["name"] == "storeSize":
                     size_str = info["value"]
 
-            active_queries_result = queries.get_active_queries()
-            query_count = str(len(active_queries_result))
-
             card_style = {"borderLeft": "4px solid #28a745"}
         else:
             status = "Disconnected"
             response_time = "--"
             size_str = "--"
-            query_count = "--"
             card_style = {"borderLeft": "4px solid #dc3545"}
 
-        return status, response_time, size_str, query_count, card_style
+        return status, response_time, size_str
 
     except Exception as e:
-        return "Error", "--", "--", "--", {"borderLeft": "4px solid #dc3545"}
+        return "Error", "--", "--"
 
 
 @app.callback(
     [
         dash.Output("health-ollama-status", "children"),
         dash.Output("health-ollama-models", "children"),
-        dash.Output("health-ollama-time", "children"),
-        dash.Output("card-ollama", "style"),
     ],
-    [dash.Input("interval-health", "n_intervals"),
-     dash.Input("btn-refresh-ollama", "n_clicks")]
+    [dash.Input("interval-health", "n_intervals")]
 )
-def update_ollama_health(n, clicks):
+def update_ollama_health(n):
     """Update Ollama service health."""
     try:
         # Placeholder for Ollama health check
         # In production, this would call Ollama API
         status = "Connected"
         models = "3 models loaded"
-        time_str = "50 ms"
-        card_style = {"borderLeft": "4px solid #28a745"}
-
-        return status, models, time_str, card_style
+        return status, models
 
     except Exception as e:
-        return "Error", "--", "--", {"borderLeft": "4px solid #dc3545"}
+        return "Error", "--"
 
 
 @app.callback(
@@ -703,7 +683,7 @@ def update_api_health(n):
 
 @app.callback(
     dash.Output("interval-logs", "disabled"),
-    dash.Input("checklist-real-time-logs", "value")
+    dash.Input("checklog-realtime", "value")
 )
 def toggle_log_refresh(realtime_value):
     """Enable/disable real-time log refresh."""
@@ -718,10 +698,10 @@ def toggle_log_refresh(realtime_value):
     ],
     [dash.Input("interval-logs", "n_intervals"),
      dash.Input("btn-apply-log-filters", "n_clicks"),
-     dash.Input("btn-reset-log-filters", "n_clicks")],
+     dash.Input("btn-refresh-logs", "n_clicks")],
     prevent_initial_call=False
 )
-def update_log_viewer(n, apply_clicks, reset_clicks):
+def update_log_viewer(n, apply_clicks, refresh_clicks):
     """Update log viewer with filtered entries."""
     try:
         log_dir = os.path.join(os.path.dirname(__file__), "..", "data", "logs")

@@ -340,17 +340,14 @@ def create_logs_layout() -> html.Div:
                 html.H5("Filters", style={"marginBottom": "15px"}),
                 html.Div([
                     html.Label("Log Level: ", style={"display": "block", "marginBottom": "5px"}),
-                    html.Div([
-                        html.Label(style={"display": "inline-block", "marginRight": "10px"}),
-                        html.Input(type="checkbox", id="checklog-error", style={"display": "inline-block"}),
-                        " ERROR ",
-                        html.Label(style={"display": "inline-block", "marginRight": "10px", "marginLeft": "10px"}),
-                        html.Input(type="checkbox", id="checklog-warning", style={"display": "inline-block"}),
-                        " WARNING ",
-                        html.Label(style={"display": "inline-block", "marginRight": "10px", "marginLeft": "10px"}),
-                        html.Input(type="checkbox", id="checklog-info", style={"display": "inline-block"}),
-                        " INFO ",
-                    ]),
+                    dcc.Checklist(
+                        id="checklog-level",
+                        options=[{"label": " ERROR ", "value": "error"},
+                                {"label": " WARNING ", "value": "warning"},
+                                {"label": " INFO ", "value": "info"}],
+                        value=["error", "warning", "info"],
+                        style={"display": "inline-block"}
+                    ),
                 ]),
                 html.Hr(),
                 html.Div([
@@ -361,12 +358,13 @@ def create_logs_layout() -> html.Div:
             html.Div([
                 html.H5("Log Entries", style={"marginBottom": "15px"}),
                 html.Div([
-                    html.Label(style={"display": "inline-block", "marginRight": "10px"}),
-                    html.Input(type="checkbox", id="checklog-autoscroll"),
-                    " Auto-scroll ",
-                    html.Label(style={"display": "inline-block", "marginRight": "10px", "marginLeft": "20px"}),
-                    html.Input(type="checkbox", id="checklog-realtime"),
-                    " Real-time (5s) ",
+                    dcc.Checklist(
+                        id="checklog-options",
+                        options=[{"label": " Auto-scroll ", "value": "autoscroll"},
+                                {"label": " Real-time (5s) ", "value": "realtime"}],
+                        value=[],
+                        style={"display": "inline-block"}
+                    ),
                 ], style={"marginBottom": "15px"}),
                 html.Div(
                     id="log-entries-container",

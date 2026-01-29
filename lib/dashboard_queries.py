@@ -1,0 +1,328 @@
+"""
+Neo4j query functions for the admin dashboard.
+
+Provides optimized Cypher queries for dashboard statistics and monitoring.
+"""
+
+from neo4j import GraphDatabase
+from typing import Dict, List, Any, Optional
+from datetime import datetime, timedelta
+import yaml
+
+
+class DashboardQueries:
+    """Query handler for dashboard data from Neo4j."""
+
+    def __init__(self, config_path: str = "config/settings.yaml"):
+        """Initialize Neo4j driver with settings from config file."""
+        with open(config_path, "r") as f:
+            config = yaml.safe_load(f)
+
+        neo4j_config = config.get("neo4j", {})
+        self.driver = GraphDatabase.driver(
+            neo4j_config.get("uri", "bolt://localhost:7687"),
+            auth=(
+                neo4j_config.get("username", "neo4j"),
+                neo4j_config.get("password", "password")
+            ),
+            database=neo4j_config.get("database", "neo4j")
+        )
+
+    def close(self):
+        """Close the Neo4j driver."""
+        self.driver.close()
+
+    # ============ Overview Tab Queries ============
+
+    def get_paper_counts(self) -> Dict[str, Any]:
+        """Get total paper count and breakdown by category."""
+        with self.driver.session() as session:
+            total_result = session.run("""
+                MATCH (p:Paper)
+                RETURN count(p) as total
+            """).single()
+
+            category_result = session.run("""
+                MATCH (p:Paper)
+                RETURN p.primary_category as category, count(p) as count
+                ORDER BY count DESC
+            """).data()
+
+            return {
+                "total": total_result["total"] if total_result else 0,
+                "by_category": category_result
+            }
+
+    def get_citation_stats(self) -> Dict[str, Any]:
+        """Get citation statistics."""
+        with self.driver.session() as session:
+            total_result = session.run("""
+                MATCH ()-[r:CITES]->()
+                RETURN count(r) as total
+            """).single()
+
+            max_result = session.run("""
+                MATCH (p:Paper)
+                RETURN count { (p)<-[:CITES]-() } as citations
+                ORDER BY citations DESC LIMIT 1
+            """).single()
+
+            avg_result = session.run("""
+                MATCH (p:Paper)
+                RETURN avg(count { (p)<-[:CITES]-() }) as avg
+            """).single()
+
+            zero_result = session.run("""
+                MATCH (p:Paper)
+                WHERE count { (p)<-[:CITES]-() } = 0
+                RETURN count(p) as count
+            """).single()
+
+            return {
+                "total": total_result["total"] if total_result else 0,
+                "max": max_result["citations"] if max_result and max_result["citations"] else 0,
+                "avg": round(avg_result["avg"], 2) if avg_result and avg_result["avg"] else 0,
+                "zero_citations": zero_result["count"] if zero_result else 0
+            }
+
+    def get_entity_counts(self) -> Dict[str, Any]:
+        """Get entity extraction statistics."""
+        with self.driver.session() as session:
+            result = session.run("""
+                MATCH (e:Entity)
+                RETURN e.type as type, count(e) as count
+                ORDER BY count DESC
+            """).data()
+
+            entity_dict = {row["type"]: row["count"] for row in result}
+            return {
+                "methods": entity_dict.get("methods", 0),
+                "datasets": entity_dict.get("datasets", 0),
+                "metrics": entity_dict.get("metrics", 0),
+                "concepts": entity_dict.get("concepts", 0),
+                "tools": entity_dict.get("tools", 0),
+                "total": sum(entity_dict.values()),
+                "by_type": result
+            }
+
+    def get_embedding_coverage(self) -> Dict[str, Any]:
+        """Get embedding generation statistics."""
+        with self.driver.session() as session:
+            papers_result = session.run("""
+                MATCH (p:Paper)
+                WITH
+                    count(CASE WHEN p.title_embedding_nomic_v2 IS NOT NULL OR p.abstract_embedding_nomic_v2 IS NOT NULL THEN 1 END) as nomic,
+                    count(CASE WHEN p.title_embedding_mxbai_large IS NOT NULL OR p.abstract_embedding_mxbai_large IS NOT NULL THEN 1 END) as mxbai,
+                    count(CASE WHEN p.title_embedding_bge_m3 IS NOT NULL OR p.abstract_embedding_bge_m3 IS NOT NULL THEN 1 END) as bge,
+                    count(p) as total
+                RETURN nomic, mxbai, bge, total
+            """).single()
+
+            if papers_result:
+                total = papers_result["total"]
+                nomic = papers_result["nomic"]
+                mxbai = papers_result["mxbai"]
+                bge = papers_result["bge"]
+
+                all_models = sum([
+                    nomic if mxbai > 0 and bge > 0 else 0,
+                    mxbai if nomic > 0 and bge > 0 else 0,
+                    bge if nomic > 0 and mxbai > 0 else 0
+                ])
+                partial = total - all_models - (nomic == 0 and mxbai == 0 and bge == 0)
+                none = total - nomic - mxbai - bge
+
+                return {
+                    "total": total,
+                    "all_models": all_models,
+                    "partial": partial,
+                    "none": none,
+                    "nomic": nomic,
+                    "mxbai": mxbai,
+                    "bge": bge
+                }
+            return {"total": 0, "all_models": 0, "partial": 0, "none": 0}
+
+    def get_recent_activity(self, days: int = 30) -> List[Dict[str, Any]]:
+        """Get paper addition activity over time."""
+        with self.driver.session() as session:
+            since = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+            result = session.run("""
+                MATCH (p:Paper)
+                WHERE p.submission_date IS NOT NULL
+                  AND substring(p.submission_date, 0, 10) >= $since
+                RETURN substring(p.submission_date, 0, 10) as date, count(p) as count
+                ORDER BY date ASC
+            """, since=since).data()
+
+            return result
+
+    # ============ Database Tab Queries ============
+
+    def get_node_relationship_counts(self) -> Dict[str, Any]:
+        """Get node and relationship counts for schema overview."""
+        with self.driver.session() as session:
+            node_result = session.run("""
+                MATCH (n)
+                RETURN labels(n)[0] as label, count(n) as count
+                ORDER BY count DESC
+            """).data()
+
+            rel_result = session.run("""
+                MATCH ()-[r]->()
+                RETURN type(r) as type, count(r) as count
+                ORDER BY count DESC
+            """).data()
+
+            return {
+                "nodes": node_result,
+                "relationships": rel_result
+            }
+
+    def get_category_stats(self) -> List[Dict[str, Any]]:
+        """Get detailed statistics by category."""
+        with self.driver.session() as session:
+            result = session.run("""
+                MATCH (p:Paper)
+                WITH p.primary_category as category, count(p) as paper_count,
+                     avg(count { (p)<-[:CITES]-() }) as avg_citations
+                RETURN category, paper_count, round(avg_citations, 2) as avg_citations
+                ORDER BY paper_count DESC
+            """).data()
+
+            # Get most influential paper per category
+            for cat in result:
+                influential = session.run("""
+                    MATCH (p:Paper {primary_category: $category})
+                    RETURN p.arxiv_id as arxiv_id, p.title as title,
+                           count { (p)<-[:CITES]-() } as citations
+                    ORDER BY citations DESC LIMIT 1
+                """, category=cat["category"]).single()
+                if influential:
+                    cat["most_influential"] = {
+                        "arxiv_id": influential["arxiv_id"],
+                        "title": influential["title"],
+                        "citations": influential["citations"]
+                    }
+
+            return result
+
+    def get_top_entities(self, entity_type: Optional[str] = None, limit: int = 10) -> List[Dict[str, Any]]:
+        """Get top entities by mention count."""
+        with self.driver.session() as session:
+            if entity_type:
+                result = session.run("""
+                    MATCH (e:Entity {type: $entity_type})
+                    MATCH (p:Paper)-[:MENTIONS]->(e)
+                    RETURN e.name as name, e.type as type, count(DISTINCT p) as paper_count
+                    ORDER BY paper_count DESC LIMIT $limit
+                """, entity_type=entity_type, limit=limit).data()
+            else:
+                result = session.run("""
+                    MATCH (e:Entity)
+                    MATCH (p:Paper)-[:MENTIONS]->(e)
+                    RETURN e.name as name, e.type as type, count(DISTINCT p) as paper_count
+                    ORDER BY paper_count DESC LIMIT $limit
+                """, limit=limit).data()
+
+            return result
+
+    # ============ Pipeline Tab Queries ============
+
+    def get_pipeline_status(self) -> Dict[str, Any]:
+        """Get current pipeline status and recent jobs."""
+        with self.driver.session() as session:
+            # Check for in-progress jobs (stored as metadata nodes)
+            active_result = session.run("""
+                MATCH (j:Job {status: 'running'})
+                OPTIONAL MATCH (p:Paper)-[:IN_JOB]->(j)
+                RETURN j.job_id as job_id, j.stage as stage, j.started_at as started_at,
+                       count(p) as processed
+            """).data()
+
+            # Get recent completed jobs
+            history_result = session.run("""
+                MATCH (j:Job)
+                WHERE j.status IN ['completed', 'failed']
+                RETURN j.job_id as job_id, j.categories as categories,
+                       j.total_papers as total_papers, j.duration as duration,
+                       j.status as status, j.completed_at as completed_at
+                ORDER BY j.completed_at DESC LIMIT 50
+            """).data()
+
+            return {
+                "active_jobs": active_result,
+                "job_history": history_result
+            }
+
+    def get_pipeline_health(self) -> Dict[str, Any]:
+        """Get pipeline health metrics."""
+        with self.driver.session() as session:
+            total_result = session.run("""
+                MATCH (j:Job)
+                WHERE j.status IN ['completed', 'failed']
+                RETURN count(j) as total
+            """).single()
+
+            failed_result = session.run("""
+                MATCH (j:Job {status: 'failed'})
+                WHERE j.completed_at > datetime() - duration('P30D')
+                RETURN count(j) as count
+            """).single()
+
+            if total_result and total_result["total"] > 0:
+                success_rate = ((total_result["total"] - (failed_result["count"] if failed_result else 0))
+                                / total_result["total"]) * 100
+            else:
+                success_rate = 100
+
+            return {
+                "total_jobs": total_result["total"] if total_result else 0,
+                "recent_failures": failed_result["count"] if failed_result else 0,
+                "success_rate": round(success_rate, 1)
+            }
+
+    # ============ System Health Queries ============
+
+    def test_neo4j_connection(self) -> Dict[str, Any]:
+        """Test Neo4j connection and get database info."""
+        start_time = datetime.now()
+        try:
+            with self.driver.session() as session:
+                result = session.run("RETURN 1 as test").single()
+                response_time = (datetime.now() - start_time).total_seconds() * 1000
+
+                # Get database size info
+                size_result = session.run("""
+                    CALL db.info() YIELD name, value
+                    WHERE name IN ['storeSize', 'transactionLogSize']
+                    RETURN name, value
+                """).data()
+
+                return {
+                    "connected": True,
+                    "response_time_ms": round(response_time, 2),
+                    "database_info": size_result
+                }
+        except Exception as e:
+            return {
+                "connected": False,
+                "error": str(e),
+                "response_time_ms": -1
+            }
+
+    def get_active_queries(self) -> List[Dict[str, Any]]:
+        """Get currently executing queries."""
+        with self.driver.session() as session:
+            result = session.run("""
+                CALL db.listQueries() YIELD queryId, query, username, elapsedTime
+                RETURN queryId, substring(query, 0, 100) as query, username, elapsedTime
+            """).data()
+
+            return result
+
+
+# Convenience function for quick access
+def get_dashboard_queries() -> DashboardQueries:
+    """Get a new DashboardQueries instance."""
+    return DashboardQueries()

@@ -46,6 +46,7 @@ SCHEMA_QUERIES = {
     ],
 
     "drop_nodes": [
+        "MATCH (j:Job) DETACH DELETE j",
         "MATCH (p:Paper) DETACH DELETE p",
         "MATCH (a:Author) DETACH DELETE a",
         "MATCH (c:Category) DETACH DELETE c",
@@ -158,6 +159,19 @@ NODE_TYPES = """
      - parent_strategy: string - Chunking strategy used
      - metadata: map - Additional chunk metadata
      - created_at: datetime - Chunk creation timestamp
+
+7. Job (Pipeline job for tracking data processing)
+   Properties:
+     - job_id: string (unique) - Unique job identifier
+     - status: string - Job status (running, completed, failed)
+     - stage: string - Current pipeline stage
+     - categories: list - List of arXiv categories being processed
+     - total_papers: integer - Total number of papers to process
+     - processed: integer - Number of papers processed
+     - started_at: datetime - Job start timestamp
+     - completed_at: datetime - Job completion timestamp
+     - duration: float - Job duration in seconds
+     - error_message: string - Error message if job failed
 """
 
 # Relationship type documentation
@@ -203,6 +217,10 @@ RELATIONSHIP_TYPES = """
 8. :NEXT (Chunk) -> (Chunk)
    Properties: None
    Description: Sequential chunk order for navigation
+
+9. :IN_JOB (Paper) -> (Job)
+   Properties: None
+   Description: Paper is being processed by a job
 """
 
 

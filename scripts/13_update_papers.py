@@ -32,7 +32,9 @@ from tqdm import tqdm
 
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parent.parent))
 from ollama_embedder import OllamaEmbedder
+from lib.job_tracker import JobTracker
 
 
 def setup_logger(config: Dict[str, Any]) -> logging.Logger:
@@ -685,6 +687,11 @@ def main():
         ollama_url="http://localhost:11434",
     )
 
+    # Initialize job tracker
+    job_tracker = JobTracker(str(config_path))
+
+    job_id = None
+
     try:
         if args.stats_only:
             # Show statistics only
@@ -706,33 +713,61 @@ def main():
             print_stats(stats)
             return
 
+        # Create job tracking record
+        if not args.dry_run:
+            categories = list(set(p.get("primary_category", "unknown") for p in new_papers))
+            job_id = job_tracker.create_job(
+                categories=categories,
+                total_papers=len(new_papers),
+                stage="fetching"
+            )
+            logger.info(f"Created job tracking: {job_id}")
+
         # Step 2: Save to file
         logger.info("Step 2: Saving new papers...")
         metadata_file = updater.save_new_papers(new_papers)
+        if job_id:
+            job_tracker.update_job_stage(job_id, "saving")
 
         # Step 3: Import to Neo4j
         logger.info("Step 3: Importing to Neo4j...")
         arxiv_ids = [p["arxiv_id"] for p in new_papers]
         imported = updater.import_to_neo4j(metadata_file)
+        if job_id and imported > 0:
+            job_tracker.update_job_stage(job_id, "importing", processed=imported)
 
         # Step 4: Download PDFs
         if not args.skip_download:
             logger.info("Step 4: Downloading PDFs...")
-            updater.download_pdfs(arxiv_ids, dry_run=args.dry_run)
+            if job_id:
+                job_tracker.update_job_stage(job_id, "downloading")
+            downloader_count = updater.download_pdfs(arxiv_ids, dry_run=args.dry_run)
+            if job_id:
+                job_tracker.increment_processed(job_id, downloader_count)
 
         # Step 5: Extract text
         if not args.skip_text:
             logger.info("Step 5: Extracting text from PDFs...")
-            updater.extract_text(arxiv_ids, dry_run=args.dry_run)
+            if job_id:
+                job_tracker.update_job_stage(job_id, "extracting")
+            extractor_count = updater.extract_text(arxiv_ids, dry_run=args.dry_run)
+            if job_id:
+                job_tracker.increment_processed(job_id, extractor_count)
 
         # Step 6: Generate embeddings
         if not args.skip_embeddings:
             logger.info("Step 6: Generating embeddings...")
-            updater.generate_embeddings(args.models, arxiv_ids, dry_run=args.dry_run)
+            if job_id:
+                job_tracker.update_job_stage(job_id, "embedding")
+            embedder_count = updater.generate_embeddings(args.models, arxiv_ids, dry_run=args.dry_run)
+            if job_id:
+                job_tracker.increment_processed(job_id, embedder_count)
 
         # Step 7: Update citations
         if not args.skip_citations:
             logger.info("Step 7: Updating citation graph...")
+            if job_id:
+                job_tracker.update_job_stage(job_id, "citations")
             updater.update_citations(dry_run=args.dry_run)
 
         # Step 8: Update last fetch date
@@ -750,8 +785,20 @@ def main():
         stats = updater.get_database_stats()
         print_stats(stats)
 
+        # Mark job as completed
+        if job_id and not args.dry_run:
+            job_tracker.complete_job(job_id, processed_papers=imported)
+            logger.info(f"Job {job_id} completed successfully")
+
+    except Exception as e:
+        logger.error(f"Pipeline failed: {e}")
+        if job_id and not args.dry_run:
+            job_tracker.fail_job(job_id, str(e))
+            logger.info(f"Job {job_id} marked as failed")
+        raise
     finally:
         updater.close()
+        job_tracker.close()
         logger.info("Incremental update completed")
 
 
