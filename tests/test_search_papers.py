@@ -1,9 +1,20 @@
-"""Test suite for search_papers module."""
+"""Test suite for search_papers module.
 
+Note: These tests use mocked Neo4j drivers, so the 'password' credentials
+are placeholders that never connect to a real database. For integration tests,
+set NEO4J_PASSWORD environment variable before running.
+"""
+
+import os
 import io
 import pytest
 from unittest.mock import Mock, patch
 from pathlib import Path
+
+# Test credentials - only used with mocked drivers
+TEST_NEO4J_URI = "bolt://localhost:7687"
+TEST_NEO4J_USERNAME = "neo4j"
+TEST_NEO4J_PASSWORD = "test_password"
 
 
 class TestPaperSearcher:
@@ -16,9 +27,9 @@ class TestPaperSearcher:
         with patch('neo4j.GraphDatabase.driver', return_value=mock_driver):
             from scripts.search_papers import PaperSearcher
             search = PaperSearcher(
-                neo4j_uri="bolt://localhost:7687",
-                neo4j_username="neo4j",
-                neo4j_password="password"
+                neo4j_uri=TEST_NEO4J_URI,
+                neo4j_username=TEST_NEO4J_USERNAME,
+                neo4j_password=TEST_NEO4J_PASSWORD
             )
             assert search.driver is mock_driver
             search.close()
@@ -34,9 +45,9 @@ class TestPaperSearcher:
             from scripts.search_papers import PaperSearcher
 
             search = PaperSearcher(
-                neo4j_uri="bolt://localhost:7687",
-                neo4j_username="neo4j",
-                neo4j_password="password"
+                neo4j_uri=TEST_NEO4J_URI,
+                neo4j_username=TEST_NEO4J_USERNAME,
+                neo4j_password=TEST_NEO4J_PASSWORD
             )
             # Session is not created until a search is performed
             assert search.driver is not None
@@ -51,9 +62,9 @@ class TestPaperSearcher:
             from scripts.search_papers import PaperSearcher
 
             search = PaperSearcher(
-                neo4j_uri="bolt://localhost:7687",
-                neo4j_username="neo4j",
-                neo4j_password="password"
+                neo4j_uri=TEST_NEO4J_URI,
+                neo4j_username=TEST_NEO4J_USERNAME,
+                neo4j_password=TEST_NEO4J_PASSWORD
             )
 
             # Mock the embedder to check the prefix
@@ -129,9 +140,9 @@ class TestPaperSearcher:
             from scripts.search_papers import PaperSearcher
 
             search = PaperSearcher(
-                neo4j_uri="bolt://localhost:7687",
-                neo4j_username="neo4j",
-                neo4j_password="password"
+                neo4j_uri=TEST_NEO4J_URI,
+                neo4j_username=TEST_NEO4J_USERNAME,
+                neo4j_password=TEST_NEO4J_PASSWORD
             )
 
             # Configure models
@@ -199,9 +210,9 @@ class TestPaperSearcher:
             from scripts.search_papers import PaperSearcher
 
             search = PaperSearcher(
-                neo4j_uri="bolt://localhost:7687",
-                neo4j_username="neo4j",
-                neo4j_password="password"
+                neo4j_uri=TEST_NEO4J_URI,
+                neo4j_username=TEST_NEO4J_USERNAME,
+                neo4j_password=TEST_NEO4J_PASSWORD
             )
 
             search.config = {
@@ -309,9 +320,9 @@ class TestPaperSearcher:
             from scripts.search_papers import PaperSearcher
 
             search = PaperSearcher(
-                neo4j_uri="bolt://localhost:7687",
-                neo4j_username="neo4j",
-                neo4j_password="password"
+                neo4j_uri=TEST_NEO4J_URI,
+                neo4j_username=TEST_NEO4J_USERNAME,
+                neo4j_password=TEST_NEO4J_PASSWORD
             )
 
             search.embed_query = Mock(return_value=[0.1] * 768)
@@ -384,9 +395,9 @@ class TestPaperSearcher:
             from scripts.search_papers import PaperSearcher
 
             search = PaperSearcher(
-                neo4j_uri="bolt://localhost:7687",
-                neo4j_username="neo4j",
-                neo4j_password="password"
+                neo4j_uri=TEST_NEO4J_URI,
+                neo4j_username=TEST_NEO4J_USERNAME,
+                neo4j_password=TEST_NEO4J_PASSWORD
             )
 
             search.embed_query = Mock(return_value=[0.1] * 768)

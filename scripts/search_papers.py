@@ -338,12 +338,16 @@ def main():
         with open(config_path, "r") as f:
             config = yaml.safe_load(f)
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(str(config_path))
+
     # Initialize searcher
     try:
         searcher = PaperSearcher(
-            neo4j_uri="bolt://localhost:7687",
-            neo4j_username="neo4j",
-            neo4j_password="password",
+            neo4j_uri=neo4j_creds["uri"],
+            neo4j_username=neo4j_creds["username"],
+            neo4j_password=neo4j_creds["password"],
             ollama_url=args.ollama_url,
             config_path=args.config if config_path.exists() else None
         )

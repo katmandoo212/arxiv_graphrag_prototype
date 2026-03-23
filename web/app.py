@@ -206,14 +206,16 @@ async def on_chat_start():
     # Load configurations
     configs = load_configs()
     search_config = configs.get("search", {})
-    settings_config = configs.get("settings", {})
+
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(str(SETTINGS_CONFIG), require_password=True)
 
     # Initialize searcher
-    neo4j_config = settings_config.get("neo4j", {})
     searcher = PaperSearcher(
-        neo4j_uri=neo4j_config.get("uri", "bolt://localhost:7687"),
-        neo4j_username=neo4j_config.get("username", "neo4j"),
-        neo4j_password=neo4j_config.get("password", "password"),
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
         ollama_url="http://localhost:11434",
     )
 

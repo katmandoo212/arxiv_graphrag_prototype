@@ -1,8 +1,11 @@
 # Neo4j settings
+# IMPORTANT: Set NEO4J_PASSWORD environment variable for production
+# or replace the password below with your actual password.
+# Do NOT commit real passwords to version control.
 neo4j:
   uri: bolt://localhost:7687
   username: neo4j
-  password: password
+  password: ""  # Set NEO4J_PASSWORD env var or configure here
   database: neo4j
 
 # Download settings

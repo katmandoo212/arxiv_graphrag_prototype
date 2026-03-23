@@ -914,12 +914,16 @@ def main():
     )
     logger = logging.getLogger("visualize")
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(args.settings)
+
     # Initialize visualizer
     try:
         visualizer = CitationGraphVisualizer(
-            neo4j_uri=settings["neo4j"]["uri"],
-            neo4j_username=settings["neo4j"]["username"],
-            neo4j_password=settings["neo4j"]["password"],
+            neo4j_uri=neo4j_creds["uri"],
+            neo4j_username=neo4j_creds["username"],
+            neo4j_password=neo4j_creds["password"],
             config_path=args.config,
         )
 

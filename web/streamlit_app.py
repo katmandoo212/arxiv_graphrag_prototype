@@ -241,18 +241,16 @@ def main():
 
     search_button = st.button("Search", type="primary", use_container_width=True)
 
-    # Initialize session state
-    neo4j_config = settings_config.get("neo4j", {})
-    neo4j_uri = neo4j_config.get("uri", "bolt://localhost:7687")
-    neo4j_username = neo4j_config.get("username", "neo4j")
-    neo4j_password = neo4j_config.get("password", "password")
+    # Initialize session state - get credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(str(SETTINGS_CONFIG), require_password=True)
 
     # Reinitialize searcher if not in session state or if driver is closed
     if "searcher" not in st.session_state:
         st.session_state.searcher = PaperSearcher(
-            neo4j_uri=neo4j_uri,
-            neo4j_username=neo4j_username,
-            neo4j_password=neo4j_password,
+            neo4j_uri=neo4j_creds["uri"],
+            neo4j_username=neo4j_creds["username"],
+            neo4j_password=neo4j_creds["password"],
             ollama_url="http://localhost:11434",
         )
     else:
@@ -263,9 +261,9 @@ def main():
         except Exception:
             # Driver is closed, reinitialize
             st.session_state.searcher = PaperSearcher(
-                neo4j_uri=neo4j_uri,
-                neo4j_username=neo4j_username,
-                neo4j_password=neo4j_password,
+                neo4j_uri=neo4j_creds["uri"],
+                neo4j_username=neo4j_creds["username"],
+                neo4j_password=neo4j_creds["password"],
                 ollama_url="http://localhost:11434",
             )
 

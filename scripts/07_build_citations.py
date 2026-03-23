@@ -562,11 +562,15 @@ def main():
     logger.info("Starting citation relationship building")
     logger.info(f"Config file: {config_path}")
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(config_path)
+
     # Initialize builder
     builder = CitationBuilder(
-        neo4j_uri=config["neo4j"]["uri"],
-        neo4j_username=config["neo4j"]["username"],
-        neo4j_password=config["neo4j"]["password"],
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
     )
 
     try:

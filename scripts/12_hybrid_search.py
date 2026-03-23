@@ -729,11 +729,15 @@ def main():
     with open(settings_path, "r") as f:
         settings_config = yaml.safe_load(f)
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(args.settings)
+
     # Initialize hybrid searcher
     searcher = HybridSearcher(
-        neo4j_uri=settings_config["neo4j"]["uri"],
-        neo4j_username=settings_config["neo4j"]["username"],
-        neo4j_password=settings_config["neo4j"]["password"],
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
         config_path=args.config,
         similarity_weight=args.similarity_weight,
         graph_weight=args.graph_weight,

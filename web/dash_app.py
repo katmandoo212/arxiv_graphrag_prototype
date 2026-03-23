@@ -18,6 +18,7 @@ Then open http://localhost:8051 in your browser.
 
 import os
 import sys
+import logging
 import yaml
 from datetime import datetime
 import dash
@@ -25,6 +26,10 @@ import dash_bootstrap_components as dbc
 from dash import dcc, html, dash_table
 import plotly.graph_objects as go
 import psutil
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -116,16 +121,25 @@ def update_overview_metrics(n):
     """Update overview tab metrics and charts."""
     try:
         # Get paper counts
-        paper_counts = queries.get_paper_counts()
+        paper_counts_result = queries.get_paper_counts()
+        paper_counts = paper_counts_result.get("data", {})
+        if not paper_counts_result.get("success", False):
+            logging.warning(f"get_paper_counts error: {paper_counts_result.get('error')}")
         total = paper_counts.get("total", 0)
 
         # Get entity counts
-        entity_counts = queries.get_entity_counts()
+        entity_counts_result = queries.get_entity_counts()
+        entity_counts = entity_counts_result.get("data", {})
+        if not entity_counts_result.get("success", False):
+            logging.warning(f"get_entity_counts error: {entity_counts_result.get('error')}")
         entities_total = entity_counts.get("total", 0)
         entity_text = f"Methods: {entity_counts.get('methods', 0)} | Datasets: {entity_counts.get('datasets', 0)} | Concepts: {entity_counts.get('concepts', 0)}"
 
         # Get recent activity
-        activity_data = queries.get_recent_activity(days=30)
+        activity_result = queries.get_recent_activity(days=30)
+        activity_data = activity_result.get("data", [])
+        if not activity_result.get("success", False):
+            logging.warning(f"get_recent_activity error: {activity_result.get('error')}")
 
         # Activity timeline chart
         if activity_data:
@@ -169,6 +183,7 @@ def update_overview_metrics(n):
         return str(total), "", entity_text, fig_activity, fig_category
 
     except Exception as e:
+        logging.error(f"update_overview_metrics error: {str(e)}")
         return "--", "--", "--", create_empty_graph(f"Error: {str(e)}"), create_empty_graph(f"Error: {str(e)}")
 
 
@@ -185,15 +200,24 @@ def update_overview_secondary_metrics(n):
     """Update secondary overview metrics."""
     try:
         # Get citation stats
-        citation_stats = queries.get_citation_stats()
+        citation_stats_result = queries.get_citation_stats()
+        citation_stats = citation_stats_result.get("data", {})
+        if not citation_stats_result.get("success", False):
+            logging.warning(f"get_citation_stats error: {citation_stats_result.get('error')}")
         total_citations = citation_stats.get("total", 0)
 
         # Get entity counts
-        entity_counts = queries.get_entity_counts()
+        entity_counts_result = queries.get_entity_counts()
+        entity_counts = entity_counts_result.get("data", {})
+        if not entity_counts_result.get("success", False):
+            logging.warning(f"get_entity_counts error: {entity_counts_result.get('error')}")
         entities_total = entity_counts.get("total", 0)
 
         # Get embedding coverage
-        embedding_data = queries.get_embedding_coverage()
+        embedding_result = queries.get_embedding_coverage()
+        embedding_data = embedding_result.get("data", {})
+        if not embedding_result.get("success", False):
+            logging.warning(f"get_embedding_coverage error: {embedding_result.get('error')}")
         total_papers = embedding_data.get("total", 0)
         papers_with_embeddings = total_papers - embedding_data.get("none", 0)
         if total_papers > 0:
@@ -208,6 +232,7 @@ def update_overview_secondary_metrics(n):
             f"{progress}% complete"
         )
     except Exception as e:
+        logging.error(f"update_overview_secondary_metrics error: {str(e)}")
         return "--", "--", "--", "Error"
 
 
@@ -223,7 +248,10 @@ def update_overview_secondary_metrics(n):
 def update_database_schema(n):
     """Update graph schema overview."""
     try:
-        schema_data = queries.get_node_relationship_counts()
+        schema_result = queries.get_node_relationship_counts()
+        schema_data = schema_result.get("data", {})
+        if not schema_result.get("success", False):
+            logging.warning(f"get_node_relationship_counts error: {schema_result.get('error')}")
 
         # Node counts display
         node_rows = []
@@ -254,6 +282,7 @@ def update_database_schema(n):
         return nodes_display, rels_display
 
     except Exception as e:
+        logging.error(f"update_database_schema error: {str(e)}")
         return html.Div(f"Error: {str(e)}"), html.Div(f"Error: {str(e)}")
 
 
@@ -269,8 +298,10 @@ def update_database_schema(n):
 def update_citation_stats(n):
     """Update citation network statistics."""
     try:
-        citation_stats = queries.get_citation_stats()
-        paper_counts = queries.get_paper_counts()
+        citation_result = queries.get_citation_stats()
+        citation_stats = citation_result.get("data", {})
+        paper_result = queries.get_paper_counts()
+        paper_counts = paper_result.get("data", {})
 
         return (
             str(citation_stats.get("max", 0)),
@@ -279,6 +310,7 @@ def update_citation_stats(n):
             str(paper_counts.get("total", 0))
         )
     except Exception as e:
+        logging.error(f"update_citation_stats error: {str(e)}")
         return "--", "--", "--", "--"
 
 
@@ -289,7 +321,8 @@ def update_citation_stats(n):
 def update_entity_chart(n):
     """Update entity counts chart."""
     try:
-        entity_counts = queries.get_entity_counts()
+        entity_result = queries.get_entity_counts()
+        entity_counts = entity_result.get("data", {})
 
         entity_types = ["methods", "datasets", "metrics", "concepts", "tools"]
         counts = [entity_counts.get(t, 0) for t in entity_types]
@@ -318,7 +351,10 @@ def update_entity_chart(n):
 def update_top_entities(n):
     """Update top entities table."""
     try:
-        top_entities = queries.get_top_entities(limit=10)
+        entities_result = queries.get_top_entities(limit=10)
+        top_entities = entities_result.get("data", [])
+        if not entities_result.get("success", False):
+            logging.warning(f"get_top_entities error: {entities_result.get('error')}")
 
         rows = []
         for entity in top_entities:
@@ -333,6 +369,7 @@ def update_top_entities(n):
             html.Tbody(rows)
         ], className="table table-sm")
     except Exception as e:
+        logging.error(f"update_top_entities error: {str(e)}")
         return html.Div(f"Error: {str(e)}")
 
 
@@ -343,7 +380,10 @@ def update_top_entities(n):
 def update_embedding_coverage_chart(n):
     """Update embedding coverage chart."""
     try:
-        embedding_data = queries.get_embedding_coverage()
+        embedding_result = queries.get_embedding_coverage()
+        embedding_data = embedding_result.get("data", {})
+        if not embedding_result.get("success", False):
+            logging.warning(f"get_embedding_coverage error: {embedding_result.get('error')}")
 
         fig = go.Figure(data=[go.Bar(
             x=["All Models", "Partial", "None"],
@@ -360,6 +400,7 @@ def update_embedding_coverage_chart(n):
         )
         return fig
     except Exception as e:
+        logging.error(f"update_embedding_coverage_chart error: {str(e)}")
         return create_empty_graph(f"Error: {str(e)}")
 
 
@@ -370,7 +411,10 @@ def update_embedding_coverage_chart(n):
 def update_category_table(n):
     """Update category breakdown table."""
     try:
-        category_stats = queries.get_category_stats()
+        category_result = queries.get_category_stats()
+        category_stats = category_result.get("data", [])
+        if not category_result.get("success", False):
+            logging.warning(f"get_category_stats error: {category_result.get('error')}")
 
         rows = []
         for cat in category_stats:
@@ -392,6 +436,7 @@ def update_category_table(n):
             html.Tbody(rows)
         ], className="table table-sm")
     except Exception as e:
+        logging.error(f"update_category_table error: {str(e)}")
         return html.Div(f"Error: {str(e)}")
 
 
@@ -408,7 +453,10 @@ def update_category_table(n):
 def update_pipeline_status(n):
     """Update pipeline status display."""
     try:
-        pipeline_data = queries.get_pipeline_status()
+        pipeline_result = queries.get_pipeline_status()
+        pipeline_data = pipeline_result.get("data", {})
+        if not pipeline_result.get("success", False):
+            logging.warning(f"get_pipeline_status error: {pipeline_result.get('error')}")
 
         # Pipeline steps display
         steps = [
@@ -468,6 +516,7 @@ def update_pipeline_status(n):
         return steps_display, current_display, history_table
 
     except Exception as e:
+        logging.error(f"update_pipeline_status error: {str(e)}")
         return (
             html.Div(f"Error: {str(e)}"),
             html.Div(f"Error: {str(e)}"),
@@ -482,7 +531,10 @@ def update_pipeline_status(n):
 def update_pipeline_health_gauge(n):
     """Update pipeline health gauge."""
     try:
-        health_data = queries.get_pipeline_health()
+        health_result = queries.get_pipeline_health()
+        health_data = health_result.get("data", {})
+        if not health_result.get("success", False):
+            logging.warning(f"get_pipeline_health error: {health_result.get('error')}")
         success_rate = health_data.get("success_rate", 100)
 
         fig = go.Figure(go.Indicator(
@@ -744,7 +796,8 @@ def update_log_viewer(n, apply_clicks, refresh_clicks):
             try:
                 with open(latest_file, "r", encoding="utf-8", errors="ignore") as f:
                     lines = f.readlines()[-100:]  # Last 100 lines
-            except:
+            except (IOError, OSError, UnicodeDecodeError) as e:
+                logging.warning(f"Could not read log file {latest_file}: {e}")
                 lines = []
         else:
             lines = []

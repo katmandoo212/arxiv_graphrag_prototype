@@ -608,11 +608,15 @@ def main():
     # Setup logger
     logger = setup_logger(config)
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(config_path)
+
     # Initialize traverser
     traverser = CitationTraverser(
-        neo4j_uri=config["neo4j"]["uri"],
-        neo4j_username=config["neo4j"]["username"],
-        neo4j_password=config["neo4j"]["password"],
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
     )
 
     try:

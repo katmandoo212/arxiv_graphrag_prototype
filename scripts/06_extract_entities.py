@@ -750,11 +750,15 @@ def main():
     logger.info(f"Entity types: {args.entities}")
     logger.info(f"Ollama model: {args.ollama_model}")
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(args.config)
+
     # Initialize extractor
     extractor = EntityExtractor(
-        neo4j_uri=config["neo4j"]["uri"],
-        neo4j_username=config["neo4j"]["username"],
-        neo4j_password=config["neo4j"]["password"],
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
         ollama_url=args.ollama_url,
         ollama_model=args.ollama_model,
     )

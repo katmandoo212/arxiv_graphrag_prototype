@@ -508,13 +508,16 @@ def main():
         f"Strategies available: {', '.join(ChunkingRegistry.list_strategies())}"
     )
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(args.config)
+
     # Initialize chunker
-    neo4j_config = config["neo4j"]
     chunker = PaperChunker(
-        neo4j_uri=neo4j_config["uri"],
-        neo4j_username=neo4j_config["username"],
-        neo4j_password=neo4j_config["password"],
-        database=neo4j_config.get("database", "neo4j"),
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
+        database=neo4j_creds.get("database", "neo4j"),
         logger=logger,
         chunking_config=chunking_config,
     )

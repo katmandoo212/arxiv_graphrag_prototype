@@ -679,11 +679,15 @@ def main():
     logger.info(f"Days: {args.days}, Max results: {args.max_results}")
     logger.info(f"Dry run: {args.dry_run}, Force: {args.force}")
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(args.config)
+
     # Initialize updater
     updater = IncrementalUpdater(
-        neo4j_uri=config["neo4j"]["uri"],
-        neo4j_username=config["neo4j"]["username"],
-        neo4j_password=config["neo4j"]["password"],
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
         ollama_url="http://localhost:11434",
     )
 

@@ -641,11 +641,15 @@ def main():
     logger.info(f"Models: {args.models}")
     logger.info(f"Ollama URL: {args.ollama_url}")
 
+    # Get Neo4j credentials from centralized config
+    from lib.config import get_neo4j_credentials
+    neo4j_creds = get_neo4j_credentials(args.config)
+
     # Initialize enricher
     enricher = EmbeddingEnricher(
-        neo4j_uri=config["neo4j"]["uri"],
-        neo4j_username=config["neo4j"]["username"],
-        neo4j_password=config["neo4j"]["password"],
+        neo4j_uri=neo4j_creds["uri"],
+        neo4j_username=neo4j_creds["username"],
+        neo4j_password=neo4j_creds["password"],
         ollama_url=args.ollama_url,
     )
 

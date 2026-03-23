@@ -13,6 +13,7 @@ Usage:
 
 import argparse
 import logging
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -50,6 +51,7 @@ class PaperSearcher:
             neo4j_uri, auth=(neo4j_username, neo4j_password)
         )
         self.ollama = OllamaEmbedder(base_url=ollama_url)
+        self.logger = logging.getLogger(__name__)
 
         # Load search configuration
         if config_path:
@@ -62,6 +64,15 @@ class PaperSearcher:
         """Close Neo4j driver and Ollama session."""
         self.driver.close()
         self.ollama.close()
+
+    def __enter__(self):
+        """Enter context manager."""
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """Exit context manager, ensuring resources are cleaned up."""
+        self.close()
+        return False
 
     def embed_query(self, query: str, model_name: str) -> Optional[List[float]]:
         """
@@ -79,7 +90,6 @@ class PaperSearcher:
         model_key = model_name.split(":")[0]  # Handle :latest suffix
 
         if model_key not in models:
-            self.logger = logging.getLogger("search")
             self.logger.error(f"Model {model_key} not found in configuration")
             return None
 
@@ -435,12 +445,25 @@ def main():
         with open(config_path, "r") as f:
             config = yaml.safe_load(f)
 
+    # Get Neo4j credentials from environment or config
+    neo4j_config = config.get("neo4j", {})
+    neo4j_uri = os.environ.get("NEO4J_URI", neo4j_config.get("uri", "bolt://localhost:7687"))
+    neo4j_username = os.environ.get("NEO4J_USERNAME", neo4j_config.get("username", "neo4j"))
+    neo4j_password = os.environ.get("NEO4J_PASSWORD", neo4j_config.get("password", ""))
+
+    if not neo4j_password:
+        logger.error(
+            "Neo4j password not set. Set NEO4J_PASSWORD environment variable "
+            "or configure password in config/settings.yaml"
+        )
+        raise ValueError("Neo4j password not configured")
+
     # Initialize searcher
     try:
         searcher = PaperSearcher(
-            neo4j_uri="bolt://localhost:7687",
-            neo4j_username="neo4j",
-            neo4j_password="password",
+            neo4j_uri=neo4j_uri,
+            neo4j_username=neo4j_username,
+            neo4j_password=neo4j_password,
             ollama_url=args.ollama_url,
             config_path=args.config if config_path.exists() else None
         )
